@@ -9,7 +9,7 @@ export type TrackState = {
   bankLsb: number | null
   program: number | null
   pattern: number | null
-  lastControl: { name: string; value: number } | null
+  lastControl: { name: string; value: number | null } | null
 }
 
 export type LiveState = {
@@ -81,6 +81,10 @@ export function reduce(state: LiveState, event: SeqtrakEvent, time: number): Liv
       return { ...state, selectedPart: event.part }
     case 'pattern':
       return updateTrack(state, event.part, () => ({ pattern: event.pattern }))
+    case 'step':
+      return updateTrack(state, event.part, () => ({
+        lastControl: { name: `Step ${event.step + 1} ${event.on ? 'on' : 'off'}`, value: event.note },
+      }))
     case 'transport':
       return event.state === 'stop'
         ? { ...state, playing: false }

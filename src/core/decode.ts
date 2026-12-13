@@ -11,6 +11,7 @@ export type SeqtrakEvent =
   | { kind: 'param'; key: string; name: string; block: string; part: number | null; value: number | null; data: number[] }
   | { kind: 'partSelected'; part: number }
   | { kind: 'pattern'; part: number; pattern: number }
+  | { kind: 'step'; part: number; step: number; on: boolean; note: number | null; velocity: number | null }
   | { kind: 'transport'; state: 'start' | 'continue' | 'stop' }
   | { kind: 'clock' }
   | { kind: 'unknown'; data: number[] }
@@ -44,6 +45,13 @@ function decodeSysex(data: number[]): SeqtrakEvent {
 
   const [ah, am, al] = [data[6], data[7], data[8]]
   const payload = data.slice(9, -1)
+
+  // Step toggles on the front panel: 70 0p 00 adds a note (step, note, velocity, gate MSB, gate LSB), 70 2p 00 removes one (step).
+  if (ah === 0x70 && al === 0x00 && (am & 0x0f) <= 10) {
+    const part = am & 0x0f
+    if (am >> 4 === 0 && payload.length === 5) return { kind: 'step', part, step: payload[0], on: true, note: payload[1], velocity: payload[2] }
+    if (am >> 4 === 2 && payload.length === 1) return { kind: 'step', part, step: payload[0], on: false, note: null, velocity: null }
+  }
   const { key, part, entry } = lookupParam(ah, am, al)
 
   if (key === '01 10 27' && payload.length === 1) return { kind: 'partSelected', part: payload[0] }
@@ -86,6 +94,12 @@ export function decode(data: readonly number[]): SeqtrakEvent | null {
   return { kind: 'unknown', data: bytes }
 }
 
+// Panel-state announcements the SEQTRAK sends in bursts alongside real gestures (knob modes, the FX LED page).
+const STATUS_KEYS = new Set(['01 10 2D', '01 1p 39', '01 10 2E'])
+
+/** True for status chatter: real, but not an interaction worth learning or showing by default. */
+export const isStatus = (event: SeqtrakEvent) => event.kind === 'param' && STATUS_KEYS.has(event.key)
+
 const trackName = (part: number | null) => (part === null ? 'global' : TRACKS[part] ?? `part ${part}`)
 
 export function describe(event: SeqtrakEvent): string {
@@ -96,6 +110,7 @@ export function describe(event: SeqtrakEvent): string {
     case 'param': return `${event.part === null ? '' : trackName(event.part) + ' '}${event.name} [${event.key}] = ${event.value ?? formatBytes(event.data)}`
     case 'partSelected': return `selected ${trackName(event.part)}`
     case 'pattern': return `${trackName(event.part)} pattern ${event.pattern + 1}`
+    case 'step': return `${trackName(event.part)} step ${event.step + 1} ${event.on ? `on, note ${event.note} vel ${event.velocity}` : 'off'}`
     case 'transport': return `transport ${event.state}`
     case 'clock': return 'clock'
     case 'unknown': return `unknown ${formatBytes(event.data)}`

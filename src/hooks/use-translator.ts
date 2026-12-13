@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { decode, describe, type SeqtrakEvent } from '@/core/decode'
+import { decode, describe, isStatus, type SeqtrakEvent } from '@/core/decode'
 import { type Mapping, matchFromEvent, translate } from '@/core/mapping'
 import { initialState, type LiveState, reduce } from '@/core/state'
 
 export type Port = { id: string; name: string }
 export type MidiStatus = 'idle' | 'requesting' | 'ready' | 'unsupported' | 'denied'
-export type LogEntry = { id: number; time: number; kind: SeqtrakEvent['kind']; text: string; sent: number }
+export type LogEntry = { id: number; time: number; kind: SeqtrakEvent['kind']; text: string; sent: number; status: boolean }
 
 const STORAGE_KEY = 'seqtrak-translate.mappings'
 const LOG_SIZE = 200
@@ -100,7 +100,7 @@ export function useTranslator() {
       }
 
       if (event.kind === 'clock') clockCount.current++
-      else log.current = [{ id: nextLogId.current++, time, kind: event.kind, text: describe(event), sent: out.length }, ...log.current].slice(0, LOG_SIZE)
+      else log.current = [{ id: nextLogId.current++, time, kind: event.kind, text: describe(event), sent: out.length, status: isStatus(event) }, ...log.current].slice(0, LOG_SIZE)
       dirty.current = true
     }
     return () => { input.onmidimessage = null }
