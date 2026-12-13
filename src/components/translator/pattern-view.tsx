@@ -3,11 +3,12 @@
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { TRACKS } from "@/core/decode"
 import { stepsToRead } from "@/core/pattern"
 import type { LiveState } from "@/core/state"
-import type { Reading } from "@/hooks/use-translator"
+import type { Reading, Sync } from "@/hooks/use-translator"
 import { cn } from "@/lib/utils"
 
 import { Section } from "./section"
@@ -21,16 +22,22 @@ export function PatternView({
   reading,
   readPattern,
   exportMidi,
+  sync,
+  startSync,
+  stopSync,
 }: {
   live: LiveState
   reading: Reading
   readPattern: (part: number) => Promise<boolean>
   exportMidi: (part: number, name: string) => void
+  sync: Sync
+  startSync: (part: number) => Promise<boolean>
+  stopSync: () => void
 }) {
   const [chosen, setChosen] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
   const selected = live.selectedPart !== null && DRUM_PARTS.includes(live.selectedPart) ? live.selectedPart : 0
-  const part = chosen ?? selected
+  const part = sync?.part ?? chosen ?? selected
   const track = live.tracks[part]
   const pattern = track.pattern ?? 0
   const length = track.lengths[pattern]
@@ -43,6 +50,15 @@ export function PatternView({
     setFailed(!(await readPattern(part)))
   }
 
+  const toggleSync = async (on: boolean) => {
+    setFailed(false)
+    if (!on) return stopSync()
+    if (!(await startSync(part))) {
+      stopSync()
+      setFailed(true)
+    }
+  }
+
   return (
     <Section
       index="02"
@@ -53,7 +69,7 @@ export function PatternView({
             {busy ? `Reading ${reading.done}/${reading.total || "…"}` : `Pattern ${track.pattern === null ? "—" : pattern + 1} · ${length ?? "?"} steps`}
           </span>
           <Select value={chosen === null ? FOLLOW : String(chosen)} onValueChange={(v) => setChosen(v === FOLLOW ? null : Number(v))}>
-            <SelectTrigger aria-label="Pattern track" className="w-40">
+            <SelectTrigger aria-label="Pattern track" className="w-40" disabled={sync !== null}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper" align="end">
@@ -61,6 +77,10 @@ export function PatternView({
               {DRUM_PARTS.map((p) => <SelectItem key={p} value={String(p)}>{TRACKS[p]}</SelectItem>)}
             </SelectContent>
           </Select>
+          <label className="flex items-center gap-2">
+            <span className="label">Sync to Ableton</span>
+            <Switch size="sm" checked={sync !== null} onCheckedChange={toggleSync} disabled={busy && sync === null} aria-label="Sync this pattern to an Ableton clip" />
+          </label>
           <Button onClick={read} disabled={busy}>Read</Button>
           <Button variant="primary" onClick={() => exportMidi(part, TRACKS[part])} disabled={busy || !known}>Export .mid</Button>
         </>
@@ -69,6 +89,11 @@ export function PatternView({
       {failed && (
         <p role="status" className="mb-3 border border-signal/40 px-3 py-2 text-sm text-signal">
           The SEQTRAK didn&apos;t answer. Check that its output port is available and SysEx is on.
+        </p>
+      )}
+      {sync && !sync.reachable && (
+        <p role="status" className="mb-3 border border-signal/40 px-3 py-2 text-sm text-signal">
+          Ableton isn&apos;t answering. Put the SEQTRAK Bridge device on a MIDI track; edits sent before then are lost, so toggle sync again once it&apos;s there.
         </p>
       )}
       <ol aria-label={`${TRACKS[part]} steps`} className="grid grid-cols-16 gap-1">

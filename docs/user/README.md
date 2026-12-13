@@ -26,6 +26,9 @@ Add a mapping, press **Learn**, and press the step button. The mapping becomes *
 **How do I get a SEQTRAK pattern into Ableton as a clip?**
 In **Pattern**, pick a drum track (or leave it following the selected track) and press **Read**. The grid fills with the steps, and step buttons you press afterwards update it. Press **Export .mid** and drag the file onto a MIDI track in Ableton. Synth tracks can't be read yet.
 
+**How do I keep an Ableton clip in step with the SEQTRAK as I edit?**
+You need Live 11 or later with Max for Live (Suite). Drag **SEQTRAK Bridge.amxd** from the `bridge` folder onto a MIDI track, keeping it next to its two `.js` files, and select the scene whose slot should hold the clip. In **Pattern**, pick a drum track and turn on **Sync to Ableton**. The pattern is read and written into that slot, and from then on each step you press, and each pattern change on that track, shows up in the clip. Turn sync off to stop. If Ableton isn't answering, the app says so; load the device and turn sync on again.
+
 **How do I send to Ableton (or another app on this Mac)?**
 Use the IAC Driver, the virtual MIDI bus built into macOS. Open Audio MIDI Setup, choose Window → Show MIDI Studio, double-click **IAC Driver** and tick **Device is online**. Reconnect in seqtrak-translate, pick **IAC Driver Bus 1** as a mapping's output, and in Ableton's MIDI preferences turn on **Track** (for notes) and **Remote** (for MIDI-mapping CCs) for the IAC input.
 
