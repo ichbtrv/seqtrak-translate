@@ -1,3 +1,4 @@
+import type { SeqtrakEvent } from './decode'
 import { type StepNote, TICKS_PER_STEP } from './pattern'
 
 /** Port of the HTTP server inside the Max for Live bridge device (`bridge/seqtrak-bridge.js`). */
@@ -67,4 +68,13 @@ export function rackStepEdits(part: RackPart, step: number, note: StepNote | nul
     const from = Math.max(0, center - STEP_BEATS / 2)
     return { from, span: center + STEP_BEATS / 2 - from, pitch: part.pitch, notes: note ? [clipNote(part.pitch, at, note)] : [] }
   })
+}
+
+/**
+ * A drum part's note, moved to its Drum Rack pad (channel 1), or null for anything else. The SEQTRAK sends its own
+ * sequence as notes too, indistinguishable from pad hits, so while it plays this doubles the synced clip.
+ */
+export function padMessage(event: SeqtrakEvent, pads: readonly number[]): number[] | null {
+  if (event.kind !== 'note' || !DRUM_PARTS.includes(event.part)) return null
+  return event.on ? [0x90, pads[event.part], event.velocity] : [0x80, pads[event.part], 0]
 }

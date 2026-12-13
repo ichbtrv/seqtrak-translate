@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BRIDGE_URL, type ClipEdit, DEFAULT_PADS, DRUM_PARTS, rackEdit, rackLength, rackStepEdits } from '@/core/bridge'
+import { BRIDGE_URL, type ClipEdit, DEFAULT_PADS, DRUM_PARTS, padMessage, rackEdit, rackLength, rackStepEdits } from '@/core/bridge'
 import { decode, describe, isStatus, type SeqtrakEvent } from '@/core/decode'
 import { type Mapping, matchFromEvent, translate } from '@/core/mapping'
 import { currentPatternRequest, patternLengthRequest, patternToMidi, replyAddress, stepReadRequest, stepsToRead } from '@/core/pattern'
@@ -11,6 +11,7 @@ export type LogEntry = { id: number; time: number; kind: SeqtrakEvent['kind']; t
 
 const STORAGE_KEY = 'seqtrak-translate.mappings'
 const PADS_KEY = 'seqtrak-translate.pads'
+const PAD_OUTPUT_KEY = 'seqtrak-translate.pad-output'
 const LOG_SIZE = 200
 // About 1 in 10 isolated Parameter Requests is dropped by the SEQTRAK, and a dropped one looks like no reply at all.
 const REPLY_TIMEOUT_MS = 250
@@ -76,6 +77,9 @@ export function useTranslator() {
   const clipLength = useRef(0)
   const [pads, setPads] = useState<number[]>(loadPads)
   const padsRef = useRef(pads)
+  /** Where live drum notes go, moved to their Drum Rack pads; null is off. */
+  const [padOutput, setPadOutput] = useState<string | null>(() => localStorage.getItem(PAD_OUTPUT_KEY))
+  const padOutputRef = useRef(padOutput)
   const bridgeQueue = useRef(Promise.resolve())
   const readingRef = useRef(false)
   const resync = useRef<(part: number) => Promise<void>>(async () => {})
@@ -153,6 +157,9 @@ export function useTranslator() {
       if (syncing.current && event.kind === 'pattern' && DRUM_PARTS.includes(event.part) && before !== null && before !== event.pattern && !readingRef.current) void resync.current(event.part)
       const out = translate(event, raw, mappingsRef.current)
       for (const o of out) access.outputs.get(o.output)?.send(o.data)
+      const padTo = padOutputRef.current
+      const pad = padTo && padMessage(event, padsRef.current)
+      if (padTo && pad) access.outputs.get(padTo)?.send(pad)
       if (out.length) {
         const firedNow = { ...fired.current }
         for (const o of out) firedNow[o.mappingId] = time
@@ -277,6 +284,12 @@ export function useTranslator() {
     if (syncing.current && clipLength.current) sendRack()
   }, [pads, sendRack])
 
+  useEffect(() => {
+    padOutputRef.current = padOutput
+    if (padOutput) localStorage.setItem(PAD_OUTPUT_KEY, padOutput)
+    else localStorage.removeItem(PAD_OUTPUT_KEY)
+  }, [padOutput])
+
   const stopSync = useCallback(() => {
     syncing.current = false
     setSync(null)
@@ -296,7 +309,7 @@ export function useTranslator() {
   return {
     status, addMapping, connect, inputs, outputs, inputId, setInputId,
     mappings, setMappings, learning, setLearning,
-    reading, readPattern, exportMidi, sync, startSync, stopSync, pads, setPads,
+    reading, readPattern, exportMidi, sync, startSync, stopSync, pads, setPads, padOutput, setPadOutput,
     ...frame,
   }
 }

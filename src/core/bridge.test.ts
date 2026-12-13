@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rackEdit, rackStepEdits } from './bridge'
+import { padMessage, rackEdit, rackStepEdits } from './bridge'
 
 const hit = { note: 60, velocity: 100, microTiming: 0, gate: 120 }
 const pattern = (length: number, on: number[]) => Array.from({ length }, (_, i) => (on.includes(i) ? hit : null))
@@ -44,5 +44,17 @@ describe('Drum Rack clip edits for the Ableton bridge', () => {
       { from: 4.875, span: 0.25, pitch: 36, notes: [{ pitch: 36, start: 5, duration: 0.25, velocity: 100 }] },
     ])
     expect(rackStepEdits(kick, 0, null, 16)).toEqual([{ from: 0, span: 0.125, pitch: 36, notes: [] }])
+  })
+})
+
+describe('live pads', () => {
+  const pads = [36, 38, 39, 42, 46, 45, 50]
+  it('moves a drum track note to its pad and keeps the velocity', () => {
+    expect(padMessage({ kind: 'note', part: 1, note: 60, velocity: 90, on: true }, pads)).toEqual([0x90, 38, 90])
+    expect(padMessage({ kind: 'note', part: 1, note: 60, velocity: 0, on: false }, pads)).toEqual([0x80, 38, 0])
+  })
+  it('ignores synth tracks and everything that is not a note', () => {
+    expect(padMessage({ kind: 'note', part: 7, note: 60, velocity: 90, on: true }, pads)).toBeNull()
+    expect(padMessage({ kind: 'step', part: 0, step: 1, on: true, note: 60, velocity: 100, gate: 120 }, pads)).toBeNull()
   })
 })
