@@ -1,0 +1,14 @@
+# Docs map: links code to the docs that describe it.
+#
+# One rule per line: <shell glob> <doc path>
+# Globs use shell `case` semantics, so `*` also matches `/`.
+# The commit-msg hook blocks a commit that stages a file matching a rule
+# without also staging that rule's doc. If the doc truly doesn't need to
+# change, add a trailer to the commit message:
+#   Docs-Skip: rename only, no behavior change
+# Changes under docs/ never trigger the check.
+#
+# Examples:
+#   src/server/* docs/internals/04_server.md
+#   migrations/* docs/internals/05_database.md
+#   .github/workflows/* docs/operations/01_release.md

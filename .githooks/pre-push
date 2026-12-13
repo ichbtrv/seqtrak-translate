@@ -1,0 +1,24 @@
+#!/bin/sh
+# managed by ichbtrv-init v2 — do not edit
+# Rewritten on every `ichbtrv-init init`. Change the protected branches with `ichbtrv-init init --protected`.
+
+PROTECTED="main master"
+
+is_zero() {
+  case $1 in *[!0]*) return 1 ;; *) return 0 ;; esac
+}
+
+# stdin: <local ref> <local sha> <remote ref> <remote sha>, one line per ref.
+status=0
+while read -r _ local_sha remote_ref remote_sha; do
+  for b in $PROTECTED; do
+    [ "$remote_ref" = "refs/heads/$b" ] || continue
+    # Allowed once: creating the branch on the remote with a single root commit (the init commit).
+    if is_zero "$remote_sha" && ! is_zero "$local_sha" && [ "$(git rev-list --count "$local_sha")" = 1 ]; then
+      continue
+    fi
+    printf "pre-push: '%s' is protected. Push a branch and open a pull request instead.\n" "$b" >&2
+    status=1
+  done
+done
+exit $status
