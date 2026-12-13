@@ -4,15 +4,22 @@
 
 - A Yamaha SEQTRAK on OS V2.00, and a USB-C data cable.
 - At least one MIDI target to translate to (hardware, or a virtual port/soft synth).
-- TODO(maintainer): Runtimes and tools, with versions, once the stack is chosen.
+- Node.js and npm. Developed on Node 26.
+- Chrome or Edge. Safari has no Web MIDI, and Firefox's support is not tested.
 
 ## Install
 
-TODO(maintainer): The install command.
+```sh
+npm install
+```
 
 ## Running
 
-TODO(maintainer): How to start the translator locally.
+```sh
+npm run dev
+```
+
+Open the URL Vite prints, click **Connect MIDI**, and allow MIDI with SysEx in the browser prompt. Web MIDI with SysEx only works in a secure context; `localhost` counts.
 
 ### Connecting the SEQTRAK
 
@@ -22,11 +29,11 @@ TODO(maintainer): How to start the translator locally.
 
 | Service | URL / port |
 | --- | --- |
-| TODO(maintainer): service | TODO(maintainer): URL or port |
+| Vite dev server | http://localhost:5173 (Vite's default) |
 
 ## Seeding data
 
-Use captured MIDI streams from a real session as fixtures (see [Testing](../internals/02_testing.md)). Don't commit captures of a user's own projects unless they agree.
+No SEQTRAK at hand? In the browser console, before clicking **Connect MIDI**, replace `navigator.requestMIDIAccess` with a function that resolves to a fake access object. Give it an input named `SEQTRAK` and an output whose `send` records messages. Then call the input's `onmidimessage({ data, timeStamp })` with real SEQTRAK bytes from the protocol reference.
 
 ## Environment variables
 
@@ -34,7 +41,7 @@ Names only. Never commit values.
 
 | Name | Purpose | Required |
 | --- | --- | --- |
-| TODO(maintainer): NAME | TODO(maintainer): purpose | TODO(maintainer): yes/no |
+| — | none yet | — |
 
 ## Git hooks
 
@@ -46,6 +53,7 @@ git config core.hooksPath .githooks
 
 ## Troubleshooting
 
+- **Stuck on "Waiting for permission…"** → the browser's MIDI prompt is still open or was dismissed. To reset it, use the site settings (lock icon → MIDI devices).
 - **No SysEx arrives** → transmit SysEx is off for that interface (`00 00 10` USB, `00 00 14` BLE).
 - **Everything seems dead while clock is on** → the link is flooded with `F8`. Hold one port open and filter timing bytes.
 - **A Parameter Request got no reply** → replies are dropped about 1 time in 10. Retry up to four times. A missing reply is never information.

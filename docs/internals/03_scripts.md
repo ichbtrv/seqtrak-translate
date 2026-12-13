@@ -1,15 +1,15 @@
 # Scripts
 
-Repo scripts worth knowing: package scripts, Makefile or justfile targets, and anything in a scripts folder.
-
-There are none yet. Add rows when the first ones land.
-
 ## Common scripts
 
 | Script | What it does | When to use it |
 | --- | --- | --- |
-| TODO(maintainer): script | TODO(maintainer): what it does | TODO(maintainer): when to use it |
+| `npm run dev` | Vite dev server | working on the app |
+| `npm test` / `typecheck` / `lint` / `build` | see [Testing](./02_testing.md) | before handing back |
+| `npm run gen:tables` | regenerates [`src/core/tables.generated.ts`](../../src/core/tables.generated.ts) from the reference CSVs (`parameters.csv`, `cc-map.csv`) | after updating the protocol reference |
 
 ## Gotchas
 
-- The SEQTRAK reference ships hardware probe scripts (Python + `rtmidi`) in `seqtrak-docs-main/tools/hardware-probe/`. They are read-only by default and handy for checking what the machine sends. Some of them **write** to the device; read one before running it.
+- `gen:tables` reads `seqtrak-docs-main/data/` by default, a local and uncommitted copy of the reference. Pass another data directory as the first argument: `node scripts/gen-tables.mjs path/to/data`. Commit the generated file; never edit it by hand.
+- Only exact addresses and per-part (`p`) addresses are generated. Element (`ep`, `eA`) and FM operator (`o9`) blocks aren't, so they decode as "Unknown parameter".
+- The reference ships hardware probe scripts (Python + `rtmidi`) in `seqtrak-docs-main/tools/hardware-probe/`. Some of them **write** to the device; read one before running it.

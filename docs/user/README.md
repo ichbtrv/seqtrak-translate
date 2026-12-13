@@ -4,18 +4,21 @@ Use your SEQTRAK to control your other MIDI gear: every pad, knob, slider and tr
 
 ## Getting started
 
-1. Connect the SEQTRAK to your computer over USB-C.
-2. TODO(maintainer): Install and start seqtrak-translate.
-3. TODO(maintainer): Choose the devices to send to and set up your mappings.
+1. Connect the SEQTRAK and the devices you want to control to your computer.
+2. Open seqtrak-translate in Chrome or Edge, and click **Connect MIDI**. Allow MIDI access, including SysEx, when the browser asks.
+3. Check that **From** shows your SEQTRAK. Play a pad: its track lights up and the event appears under **Incoming**.
+4. Click **Add mapping**, press **Learn**, and touch the control on the SEQTRAK you want to use.
+5. Under **Then**, choose what to send (pass through, a CC, or a program change), the channel, and the output device. The dot at the left of a mapping blinks each time it sends.
 
-## Guides
-
-- TODO(maintainer): Add task-focused guides next to this file and link them here.
+Mappings are saved in the browser and come back the next time you open the app.
 
 ## FAQ
 
 **Nothing happens when I move an FX slider.**
-Your SEQTRAK may have SysEx transmission turned off for the connection you're using. TODO(maintainer): Describe how the app shows or fixes this.
+Your SEQTRAK may have SysEx transmission turned off for the connection you're using. The slider's CC still arrives, but the SysEx parameters don't.
 
 **My mapped notes land on the wrong track.**
 SEQTRAK tracks use fixed MIDI channels: KICK is channel 1, and so on up to SAMPLER on channel 11.
+
+**It doesn't work in Safari.**
+Safari has no Web MIDI. Use Chrome or Edge.

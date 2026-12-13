@@ -24,7 +24,7 @@ This sits in a performance signal path. No perceptible added latency, no blockin
 
 ### 3. Surfaces / platforms
 
-TODO(maintainer): Not chosen yet (desktop app, CLI, embedded/ESP32?). Shared logic stays in the pure core (decoder, live state, translator) so any surface can reuse it.
+One surface for now: a browser app on Web MIDI (Chrome, Edge). Shared logic stays in the pure core [`src/core/`](./src/core/), which has no browser APIs, so another surface could reuse it.
 
 ## A note from the maintainers
 
@@ -58,8 +58,8 @@ Local git hooks in `.githooks/` enforce these. They are managed by `ichbtrv-init
 
 The most common defect is a change that works on the path you tested and is missing everywhere else. Before calling work done, walk this list and say which entries applied:
 
-- **Entry points.** Every SEQTRAK transport (USB, BLE, MIDI TRS) and both voices of an interaction (CC and SysEx). TODO(maintainer): user-facing entry points once a surface exists.
-- **Clients / platforms.** TODO(maintainer): List them. Shared logic lives in the pure core (decoder, live state, translator).
+- **Entry points.** Every SEQTRAK transport (USB, BLE, MIDI TRS) and both voices of an interaction (CC and SysEx). In the app: Connect, the input picker, Learn, and the mapping editor.
+- **Clients / platforms.** The browser app only. Shared logic lives in `src/core/`.
 - **Reverse states.** Every way in needs a way out and a way to see it (enable/disable, open/close). A one-way door is a bug.
 - **Docs.** Check whether the change makes existing guidance inaccurate. See [Documentation](#documentation).
 
@@ -73,7 +73,8 @@ See [`docs/operations/00_development.md`](./docs/operations/00_development.md) f
 
 ## Verifying
 
-- TODO(maintainer): The commands to run before handing back (tests, typecheck, lint), once a stack exists. There is no CI yet.
+- Run `npm test`, `npm run typecheck` and `npm run lint` before handing back. There is no CI yet.
+- For UI changes, check the app in Chrome. A fake `requestMIDIAccess` is enough when no SEQTRAK is connected.
 - Follow [`docs/internals/02_testing.md`](./docs/internals/02_testing.md) for what to test and how to prove a bug fix (a test that fails before the fix). No sleeps or polling in tests.
 
 ## Pull requests
@@ -133,7 +134,9 @@ One or two sentences: what this area is responsible for.
 
 ## Where code lives
 
-- No application code yet. Planned shape: [`01_architecture.md`](./docs/internals/01_architecture.md).
+- `src/core/` — pure decoder, live state and translator; read [`01_architecture.md`](./docs/internals/01_architecture.md) first.
+- `src/ui/` — React views and the Web MIDI wiring (`useTranslator.ts`).
+- `scripts/gen-tables.mjs` — builds `src/core/tables.generated.ts` from the reference; never hand-edit the output.
 - `seqtrak-docs-main/` is a local, uncommitted copy of the community SEQTRAK protocol reference. It is the source of truth for addresses, CCs and observed behaviour. Read its `AGENTS.md` before protocol work, and don't edit it from here.
 
 ### Internal docs by area

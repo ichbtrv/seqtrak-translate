@@ -4,14 +4,15 @@
 
 | Command | Use it for |
 | --- | --- |
-| TODO(maintainer): test command, once a language is chosen | running one file or the whole suite |
-| TODO(maintainer): typecheck / lint command | confirm or remove |
+| `npm test` | the whole Vitest suite. `npx vitest run src/core/core.test.ts` runs one file |
+| `npm run typecheck` | TypeScript, strict |
+| `npm run lint` | oxlint |
+| `npm run build` | typecheck plus a production build |
 
 ## What to test
 
-- **Decoder:** unit tests from captured raw byte streams → expected SeqtrakEvents. Cover USB padding, fragmented SysEx, both voices of an FX slider, and the preset triplet.
-- **Live state and translator:** unit tests over plain data. They are pure, so they need no mocks.
-- **Adapters:** thin. Test them by hand against hardware (see [Development](../operations/00_development.md)), not in CI.
+- **`src/core/`:** unit tests from raw byte sequences → events → state → output messages. Use real SEQTRAK messages from the protocol reference. Cover both voices of an FX slider, the preset triplet, and the part/channel mapping.
+- **`src/ui/`:** not unit-tested. Check it in the browser, either against a real SEQTRAK or by replacing `navigator.requestMIDIAccess` with a fake that has a SEQTRAK-named input (see [Development](../operations/00_development.md)).
 - No test needs a real SEQTRAK.
 
 ## Proving a bug fix
@@ -20,11 +21,11 @@ Add a test that fails before the fix and passes after it. For a protocol bug, ca
 
 ## Async & timing
 
-No sleeps or polling. The core is pure and synchronous. Feed it messages and assert on the output. Timestamps are inputs, never read from a clock inside the core.
+No sleeps or polling. The core is pure and synchronous: feed it messages and assert on the output. Time is passed into `reduce`, never read from a clock inside the core.
 
 ## Fixtures & test data
 
-TODO(maintainer): Where captured MIDI streams live. Capture whole streams or use cumulative counters. A scrolling live log can't prove that the machine *doesn't* send something.
+Byte fixtures are written inline in [`src/core/core.test.ts`](../../src/core/core.test.ts) as hex strings. Check each one against the reference's documented size for its address. A one-byte payload for a two-byte parameter decodes with `value: null`.
 
 ## Related
 
