@@ -20,6 +20,9 @@ Your SEQTRAK may have SysEx transmission turned off for the connection you're us
 **My mapped notes land on the wrong track.**
 SEQTRAK tracks use fixed MIDI channels: KICK is channel 1, and so on up to SAMPLER on channel 11.
 
+**How do I make a step button play a note?**
+Add a mapping, press **Learn**, and press the step button. The mapping becomes **Step button · Step N** on any track; choose a track if you want it to fire only while that track is selected. Set **Then** to **Send note**, pick a note (60 is C3) and the output. Every press sends the note, whether it turns the step on or off. Note that pressing still edits the pattern on the SEQTRAK.
+
 **How do I send to Ableton (or another app on this Mac)?**
 Use the IAC Driver, the virtual MIDI bus built into macOS. Open Audio MIDI Setup, choose Window → Show MIDI Studio, double-click **IAC Driver** and tick **Device is online**. Reconnect in seqtrak-translate, pick **IAC Driver Bus 1** as a mapping's output, and in Ableton's MIDI preferences turn on **Track** (for notes) and **Remote** (for MIDI-mapping CCs) for the IAC input.
 

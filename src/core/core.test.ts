@@ -28,6 +28,11 @@ describe('decode', () => {
     expect(decode(bytes('F0 43 10 7F 1C 0C 30 58 00 64 F7'))).toMatchObject({ kind: 'param', key: '30 5p 00', part: 8, value: 100 })
   })
 
+  it('decodes step-on and step-off from the front panel', () => {
+    expect(decode(bytes('F0 43 10 7F 1C 0C 70 06 00 08 3C 64 00 78 F7'))).toEqual({ kind: 'step', part: 6, step: 8, on: true, note: 60, velocity: 100 })
+    expect(decode(bytes('F0 43 10 7F 1C 0C 70 26 00 08 F7'))).toEqual({ kind: 'step', part: 6, step: 8, on: false, note: null, velocity: null })
+  })
+
   it('keeps unknown SysEx instead of dropping it', () => {
     expect(decode(bytes('F0 7E 7F 06 01 F7'))).toMatchObject({ kind: 'unknown' })
   })
@@ -69,6 +74,30 @@ describe('reduce', () => {
     let s = initialState()
     for (let i = 1; i <= 48; i++) s = reduce(s, { kind: 'clock' }, i * (500 / 24))
     expect(s.bpm).toBe(120)
+  })
+})
+
+describe('step to note', () => {
+  const base = { id: 's', name: 't', enabled: true, output: 'out' } as const
+  const on = bytes('F0 43 10 7F 1C 0C 70 04 00 02 3C 50 00 78 F7')
+  const off = bytes('F0 43 10 7F 1C 0C 70 24 00 02 F7')
+
+  it('learns a step press so that both on and off presses match', () => {
+    const m: Mapping = { ...base, match: matchFromEvent(decode(on)!)!, action: { kind: 'note', channel: 10, note: 36 } }
+    expect(m.match).toEqual({ kind: 'step', part: null, step: 2 })
+    expect(translate(decode(on)!, on, [m]).map((o) => o.data)).toEqual([[0x99, 36, 0x50], [0x89, 36, 0]])
+    expect(translate(decode(off)!, off, [m]).map((o) => o.data)).toEqual([[0x99, 36, 100], [0x89, 36, 0]])
+  })
+
+  it('does not fire for another step on the same track', () => {
+    const m: Mapping = { ...base, match: { kind: 'step', part: 4, step: 2 }, action: { kind: 'note', channel: 1, note: 36 } }
+    const other = bytes('F0 43 10 7F 1C 0C 70 04 00 03 3C 50 00 78 F7')
+    expect(translate(decode(other)!, other, [m])).toHaveLength(0)
+  })
+
+  it('never learns status chatter', () => {
+    expect(matchFromEvent(decode(bytes('F0 43 10 7F 1C 0C 01 13 39 01 01 F7'))!)).toBeNull()
+    expect(matchFromEvent(decode(bytes('F0 43 10 7F 1C 0C 01 10 2D 01 01 F7'))!)).toBeNull()
   })
 })
 

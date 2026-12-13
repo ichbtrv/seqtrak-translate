@@ -21,6 +21,7 @@ const MATCH_LABELS: Record<Match["kind"], string> = {
   param: "SysEx parameter",
   program: "Sound change",
   pattern: "Pattern change",
+  step: "Step button",
   partSelected: "Track selected",
   transport: "Transport + clock",
 }
@@ -29,6 +30,7 @@ const ACTION_LABELS: Record<Action["kind"], string> = {
   forward: "Pass through",
   cc: "Send CC",
   program: "Send program",
+  note: "Send note",
 }
 
 // Radix Select can't use "" as an item value, so "no choice" gets a sentinel.
@@ -38,6 +40,7 @@ function defaultMatch(kind: Match["kind"]): Match {
   switch (kind) {
     case "cc": return { kind, part: null, cc: 74 }
     case "param": return { kind, key: "30 40 76", part: null }
+    case "step": return { kind, part: null, step: null }
     case "partSelected":
     case "transport": return { kind }
     default: return { kind, part: null }
@@ -49,8 +52,13 @@ function defaultAction(kind: Action["kind"]): Action {
     case "forward": return { kind, channel: null }
     case "cc": return { kind, channel: 1, cc: 1 }
     case "program": return { kind, channel: 1 }
+    case "note": return { kind, channel: 1, note: 36 }
   }
 }
+
+// Ableton's naming: note 60 is C3.
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+const noteName = (n: number) => `${NAMES[n % 12]}${Math.floor(n / 12) - 2}`
 
 const clamp7 = (s: string) => Math.max(0, Math.min(127, Number(s) || 0))
 
@@ -80,6 +88,7 @@ function Pick<T extends string>({
 }
 
 const PART_OPTIONS = [[ANY, "Any track"], ...TRACKS.map((t, i) => [String(i), t] as const)] as const
+const STEP_OPTIONS = [[ANY, "Any step"], ...Array.from({ length: 128 }, (_, i) => [String(i), `Step ${i + 1}`] as const)] as const
 const CHANNEL_OPTIONS = Array.from({ length: 16 }, (_, i) => [String(i + 1), `Ch ${i + 1}`] as const)
 
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
@@ -99,6 +108,10 @@ function MatchFields({ match, onChange }: { match: Match; onChange: (m: Match) =
       {showPart && (
         <Pick label="Track" value={match.part === null ? ANY : String(match.part)} className="w-28" options={PART_OPTIONS}
           onChange={(v) => onChange({ ...match, part: v === ANY ? null : Number(v) })} />
+      )}
+      {match.kind === "step" && (
+        <Pick label="Step" value={match.step === null ? ANY : String(match.step)} className="w-28" options={STEP_OPTIONS}
+          onChange={(v) => onChange({ ...match, step: v === ANY ? null : Number(v) })} />
       )}
       {match.kind === "cc" && <NumberField label="CC number" value={match.cc} onChange={(cc) => onChange({ ...match, cc })} />}
       {match.kind === "param" && (
@@ -123,6 +136,12 @@ function ActionFields({ action, onChange }: { action: Action; onChange: (a: Acti
         options={channelOptions}
         onChange={(v) => onChange({ ...action, channel: v === ANY ? null : Number(v) } as Action)} />
       {action.kind === "cc" && <NumberField label="Output CC number" value={action.cc} onChange={(cc) => onChange({ ...action, cc })} />}
+      {action.kind === "note" && (
+        <>
+          <NumberField label="Note number" value={action.note} onChange={(note) => onChange({ ...action, note })} />
+          <span className="w-8 font-mono text-xs text-muted-foreground">{noteName(action.note)}</span>
+        </>
+      )}
     </>
   )
 }
