@@ -54,6 +54,7 @@ git config core.hooksPath .githooks
 ## Troubleshooting
 
 - **Stuck on "Waiting for permission…"** → the browser's MIDI prompt is still open or was dismissed. To reset it, use the site settings (lock icon → MIDI devices).
+- **A change to `src/core/` doesn't show up while connected** → hot reload swaps the module, but the open MIDI handler keeps the old functions. Reload the page and connect again.
 - **No SysEx arrives** → transmit SysEx is off for that interface (`00 00 10` USB, `00 00 14` BLE).
 - **Everything seems dead while clock is on** → the link is flooded with `F8`. Hold one port open and filter timing bytes.
 - **A Parameter Request got no reply** → replies are dropped about 1 time in 10. Retry up to four times. A missing reply is never information.
