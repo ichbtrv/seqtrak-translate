@@ -41,6 +41,7 @@ export const initialState = (): LiveState => ({
 })
 
 const CLOCKS_PER_BEAT = 24
+const TEMPO_KEY = '30 40 76'
 
 function updateTrack(state: LiveState, part: number, patch: (t: TrackState) => Partial<TrackState>): LiveState {
   const track = state.tracks[part]
@@ -73,6 +74,7 @@ export function reduce(state: LiveState, event: SeqtrakEvent, time: number): Liv
     case 'program':
       return updateTrack(state, event.part, () => ({ program: event.program }))
     case 'param':
+      if (event.key === TEMPO_KEY && event.value !== null) return { ...state, bpm: event.value }
       if (event.part === null || event.value === null) return state
       return updateTrack(state, event.part, () => ({ lastControl: { name: event.name, value: event.value ?? 0 } }))
     case 'partSelected':

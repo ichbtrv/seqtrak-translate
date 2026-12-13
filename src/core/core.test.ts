@@ -56,6 +56,15 @@ describe('reduce', () => {
     expect(s.playing).toBe(true)
   })
 
+  it('takes BPM from the tempo parameter, for units that send no clock', () => {
+    const e = decode(bytes('F0 43 10 7F 1C 0C 30 40 76 01 0B F7'))!
+    expect(reduce(initialState(), e, 0).bpm).toBe(139)
+  })
+
+  it('folds a two-byte parameter whose size is only in the app column (MasterKnobMode)', () => {
+    expect(decode(bytes('F0 43 10 7F 1C 0C 01 10 2D 0E 0E F7'))).toMatchObject({ key: '01 10 2D', value: (0x0e << 7) | 0x0e })
+  })
+
   it('derives BPM from 24 clocks per beat', () => {
     let s = initialState()
     for (let i = 1; i <= 48; i++) s = reduce(s, { kind: 'clock' }, i * (500 / 24))

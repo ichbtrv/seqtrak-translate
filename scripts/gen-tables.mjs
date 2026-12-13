@@ -42,7 +42,7 @@ for (const r of parseCsv(readFileSync(join(dataDir, 'parameters.csv'), 'utf8')))
   if (!isHex(r.address_high) || !isHex(r.address_low)) continue
   if (!isHex(r.address_mid) && !isPartMid(r.address_mid)) continue
   const key = `${r.address_high} ${r.address_mid} ${r.address_low}`
-  params[key] = [fieldName(r.parameter || r.app_name), r.block, Number(r.size_bytes) || 1]
+  params[key] = [fieldName(r.parameter || r.app_name), r.block, Number(r.size_bytes) || Number(r.app_size) || 1]
 }
 
 const ccs = {}

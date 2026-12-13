@@ -19,7 +19,7 @@ Everything in [`src/core/`](../../src/core/) is pure and has no browser APIs. I/
 ## Components
 
 - **Decoder** ([`decode.ts`](../../src/core/decode.ts)) — one complete MIDI message → one `SeqtrakEvent`. It names parameters and CCs from [`tables.generated.ts`](../../src/core/tables.generated.ts). It must not know about mappings or targets.
-- **Live state** ([`state.ts`](../../src/core/state.ts)) — folds events into the current picture: selected track, transport, BPM from clock, per-track notes, volume, pan, preset, pattern.
+- **Live state** ([`state.ts`](../../src/core/state.ts)) — folds events into the current picture: selected track, transport, BPM (from the tempo parameter `30 40 76`, or from clock when clock out is on), per-track notes, volume, pan, preset, pattern.
 - **Translator** ([`mapping.ts`](../../src/core/mapping.ts)) — `translate(event, raw, mappings)` → output messages. Also `matchFromEvent` for Learn.
 - **Wiring** ([`useTranslator.ts`](../../src/ui/useTranslator.ts)) — owns `MIDIAccess`, runs decode → reduce → translate → send inside `onmidimessage`, and stores mappings in `localStorage`.
 - **UI** ([`App.tsx`](../../src/ui/App.tsx), [`TrackRack.tsx`](../../src/ui/TrackRack.tsx), [`MappingEditor.tsx`](../../src/ui/MappingEditor.tsx), [`EventLog.tsx`](../../src/ui/EventLog.tsx)) — dumb views over a per-frame snapshot.
@@ -36,6 +36,7 @@ Everything in [`src/core/`](../../src/core/) is pure and has no browser APIs. I/
 
 - **Parameter keys keep the reference's lowercase `p` placeholder** (`30 5p 0F`). A key typed in uppercase won't match. The editor normalizes this.
 - **Multi-byte parameters only get a value when the byte count matches the documented size.** Strings and blobs keep their raw `data` and `value: null`, and they can't drive a CC mapping.
+- **Some app-only addresses have no Data List size** (e.g. `01 10 2D` MasterKnobMode). The generator falls back to the official-app size column; without it, multi-byte values decode as raw bytes.
 - **The reference CSV packs adjacent two-byte fields into one name cell.** The generator picks the field that starts at the address. See [`scripts/gen-tables.mjs`](../../scripts/gen-tables.mjs).
 - **The SEQTRAK's transmit settings gate everything.** SysEx is broadcast only when `Transmit System Exclusive` is on for the interface in use (`00 00 10` USB, `00 00 14` BLE).
 - **Master Effect and Send CCs arrive on channel 1** whatever track is selected. Single and Insertion Effect CCs arrive on the track's channel.
