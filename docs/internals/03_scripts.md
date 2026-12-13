@@ -4,7 +4,7 @@
 
 | Script | What it does | When to use it |
 | --- | --- | --- |
-| `npm run dev` | Vite dev server | working on the app |
+| `npm run dev` | Next.js dev server (Turbopack) | working on the app |
 | `npm test` / `typecheck` / `lint` / `build` | see [Testing](./02_testing.md) | before handing back |
 | `npm run gen:tables` | regenerates [`src/core/tables.generated.ts`](../../src/core/tables.generated.ts) from the reference CSVs (`parameters.csv`, `cc-map.csv`) | after updating the protocol reference |
 

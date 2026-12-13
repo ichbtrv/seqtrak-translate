@@ -14,6 +14,8 @@
 #   .github/workflows/* docs/operations/01_release.md
 
 src/core/* docs/internals/01_architecture.md
-src/ui/useTranslator.ts docs/internals/01_architecture.md
+src/hooks/* docs/internals/01_architecture.md
+src/app/globals.css docs/internals/04_design-system.md
+src/components/ui/* docs/internals/04_design-system.md
 scripts/* docs/internals/03_scripts.md
 package.json docs/internals/03_scripts.md

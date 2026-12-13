@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-panel: var(--panel);
+  --color-recess: var(--recess);
+  --color-hairline: var(--hairline);
+  --color-signal: var(--signal);
+  --color-data: var(--data);
+  --color-unlit: var(--unlit);
+
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+}
+
+/* One dark theme. Magenta = signal (notes, learning, activity). Blue = data (SysEx, state). */
+:root {
+  color-scheme: dark;
+  --background: oklch(0.165 0.004 285);
+  --panel: oklch(0.195 0.004 285);
+  --recess: oklch(0.145 0.004 285);
+  --popover: oklch(0.215 0.004 285);
+  --card: var(--panel);
+  --foreground: oklch(0.955 0.006 95);
+  --muted-foreground: oklch(0.63 0.008 285);
+  --border: oklch(0.29 0.006 285);
+  --hairline: oklch(0.255 0.005 285);
+  --grid: oklch(0.205 0.005 285);
+  --input: oklch(0.3 0.006 285);
+  --muted: oklch(0.23 0.005 285);
+  --secondary: oklch(0.23 0.005 285);
+  --accent: oklch(0.25 0.006 285);
+  --primary: oklch(0.955 0.006 95);
+  --primary-foreground: oklch(0.165 0.004 285);
+  --signal: oklch(0.69 0.25 350);
+  --data: oklch(0.6 0.2 268);
+  --unlit: oklch(0.275 0.006 285);
+  --destructive: oklch(0.66 0.2 25);
+  --ring: oklch(0.69 0.25 350);
+  --radius: 4px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  /* Silkscreen label: tiny, mono, spaced. */
+  .label {
+    @apply font-mono text-[10px] leading-none font-medium tracking-[0.14em] text-muted-foreground uppercase;
+  }
+
+  /* Dot-matrix fill: a pixel-dithered surface for lit elements. */
+  .dither {
+    background-image: radial-gradient(circle, currentColor 0.9px, transparent 1.1px);
+    background-size: 3px 3px;
+  }
+  .dither-glow {
+    background-color: color-mix(in oklch, currentColor 22%, transparent);
+    background-image: radial-gradient(circle, currentColor 0.9px, transparent 1.15px);
+    background-size: 3px 3px;
+    box-shadow: 0 0 14px -2px color-mix(in oklch, currentColor 55%, transparent);
+  }
+}
+
+@keyframes blink-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.blink-out {
+  animation: blink-out 280ms steps(4, end) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink-out { animation-duration: 1ms; }
+}

@@ -24,7 +24,7 @@ This sits in a performance signal path. No perceptible added latency, no blockin
 
 ### 3. Surfaces / platforms
 
-One surface for now: a browser app on Web MIDI (Chrome, Edge). Shared logic stays in the pure core [`src/core/`](./src/core/), which has no browser APIs, so another surface could reuse it.
+One surface for now: a browser app on Web MIDI (Chrome, Edge), built with Next.js as a static export. Shared logic stays in the pure core [`src/core/`](./src/core/), which has no browser APIs, so another surface could reuse it.
 
 ## A note from the maintainers
 
@@ -135,7 +135,8 @@ One or two sentences: what this area is responsible for.
 ## Where code lives
 
 - `src/core/` — pure decoder, live state and translator; read [`01_architecture.md`](./docs/internals/01_architecture.md) first.
-- `src/ui/` — React views and the Web MIDI wiring (`useTranslator.ts`).
+- `src/hooks/use-translator.ts` — Web MIDI wiring: decode → reduce → translate → send in the MIDI callback.
+- `src/components/translator/` — the app's views; `src/components/ui/` — restyled shadcn primitives. Read [`04_design-system.md`](./docs/internals/04_design-system.md) before touching either.
 - `scripts/gen-tables.mjs` — builds `src/core/tables.generated.ts` from the reference; never hand-edit the output.
 - `seqtrak-docs-main/` is a local, uncommitted copy of the community SEQTRAK protocol reference. It is the source of truth for addresses, CCs and observed behaviour. Read its `AGENTS.md` before protocol work, and don't edit it from here.
 
@@ -150,6 +151,7 @@ Read the matching doc before changing code in that area.
 | Architecture      | [`01_architecture.md`](./docs/internals/01_architecture.md)     |
 | Testing           | [`02_testing.md`](./docs/internals/02_testing.md)               |
 | Scripts           | [`03_scripts.md`](./docs/internals/03_scripts.md)               |
+| Design system     | [`04_design-system.md`](./docs/internals/04_design-system.md)   |
 | Local development | [`00_development.md`](./docs/operations/00_development.md)      |
 
 ## Taste
@@ -160,3 +162,13 @@ Read the matching doc before changing code in that area.
 - Hex addresses uppercase and space-separated, as in the reference: `30 40 76`.
 - When you rely on a protocol fact, check its confidence marker in the reference. `untested` facts need a comment and, if possible, a hardware check.
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

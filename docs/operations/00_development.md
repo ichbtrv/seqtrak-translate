@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints, click **Connect MIDI**, and allow MIDI with SysEx in the browser prompt. Web MIDI with SysEx only works in a secure context; `localhost` counts.
+Open the URL Next.js prints, click **Connect MIDI**, and allow MIDI with SysEx in the browser prompt. Web MIDI with SysEx only works in a secure context; `localhost` counts.
 
 ### Connecting the SEQTRAK
 
@@ -29,7 +29,7 @@ Open the URL Vite prints, click **Connect MIDI**, and allow MIDI with SysEx in t
 
 | Service | URL / port |
 | --- | --- |
-| Vite dev server | http://localhost:5173 (Vite's default) |
+| Next.js dev server | http://localhost:3000 (`npm run dev -- -p <port>` to change) |
 
 ## Seeding data
 
@@ -55,6 +55,7 @@ git config core.hooksPath .githooks
 
 - **Stuck on "Waiting for permission…"** → the browser's MIDI prompt is still open or was dismissed. To reset it, use the site settings (lock icon → MIDI devices).
 - **A change to `src/core/` doesn't show up while connected** → hot reload swaps the module, but the open MIDI handler keeps the old functions. Reload the page and connect again.
+- **`next dev` edits `AGENTS.md`** → it re-adds its Next.js agent-rules block. That block is meant to be committed.
 - **No SysEx arrives** → transmit SysEx is off for that interface (`00 00 10` USB, `00 00 14` BLE).
 - **Everything seems dead while clock is on** → the link is flooded with `F8`. Hold one port open and filter timing bytes.
 - **A Parameter Request got no reply** → replies are dropped about 1 time in 10. Retry up to four times. A missing reply is never information.

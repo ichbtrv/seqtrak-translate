@@ -8,7 +8,7 @@ Use your SEQTRAK to control your other MIDI gear: every pad, knob, slider and tr
 2. Open seqtrak-translate in Chrome or Edge, and click **Connect MIDI**. Allow MIDI access, including SysEx, when the browser asks.
 3. Check that **From** shows your SEQTRAK. Play a pad: its track lights up and the event appears under **Incoming**.
 4. Click **Add mapping**, press **Learn**, and touch the control on the SEQTRAK you want to use.
-5. Under **Then**, choose what to send (pass through, a CC, or a program change), the channel, and the output device. The dot at the left of a mapping blinks each time it sends.
+5. Under **Then**, choose what to send (pass through, a CC, or a program change), the channel, and the output device. New mappings send nothing until you choose an output. The square at the left of a mapping blinks each time it sends.
 
 Mappings are saved in the browser and come back the next time you open the app.
 
