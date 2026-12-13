@@ -12,7 +12,7 @@ What it is, who it's for, and the principles behind it: [`docs/PROJECT.md`](./do
 
 ## What makes seqtrak-translate special?
 
-It lets a performer use the SEQTRAK as the controller for a whole rig. Downstream devices see only plain MIDI and never need to understand SEQTRAK SysEx. These are proposed principles; the maintainers still need to confirm them (see [`PROJECT.md`](./docs/PROJECT.md)).
+It lets a performer use the SEQTRAK as the controller for a whole rig. Downstream devices see only plain MIDI and never need to understand SEQTRAK SysEx.
 
 ### 1. Every interaction is translatable
 
