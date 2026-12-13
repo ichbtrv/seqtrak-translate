@@ -29,14 +29,16 @@ Everything in [`src/core/`](../../src/core/) is pure and has no browser APIs. We
 - **No virtual ports of our own.** Web MIDI can only use ports that exist. To reach a DAW on the same Mac, the user enables the IAC Driver; the app hints at it when no IAC port is present.
 - **Web MIDI in the browser, no native binding.** Chrome and Edge give direct MIDI and SysEx access to the SEQTRAK and to any output port. Web MIDI also delivers whole messages: it handles USB-MIDI padding, SysEx reassembly and running status itself. Safari has no Web MIDI.
 - **Translation runs in the MIDI callback, not in React.** Outputs are sent before any rendering. The UI reads refs and redraws at most once per animation frame, so a flood of clock ticks or slider bursts can't delay output.
-- **Passive listening, no polling.** The SEQTRAK broadcasts selected track, pattern, transport, preset and every parameter edit without being asked. Polling round trips take about 250 ms and are dropped about 1 time in 10.
+- **Passive listening; reads only on request.** The SEQTRAK broadcasts selected track, pattern, transport, preset, step toggles and every parameter edit without being asked, so translation never polls. The one exception is reading a pattern, which the user starts: Parameter Requests go out one at a time, each waits 250 ms for its reply and is retried twice, because about 1 in 10 is dropped and a dropped request looks like no reply. After a read, step presses keep the pattern current with no further requests.
 - **One event per message.** The track-change (`01 10 27`), pattern-change (`30 5p 0F`) and step-toggle (`70 0p 00` add / `70 2p 00` remove) SysEx become `partSelected`, `pattern` and `step` events. Every other Parameter Change stays a `param` event keyed by its reference address (`30 5p 00`, where `p` is the part nibble).
-- **Read-only toward the SEQTRAK.** Nothing is ever sent back to the input device.
+- **Never writes to the SEQTRAK.** The only messages sent to it are Parameter Requests (`F0 43 3n …`), built in [`pattern.ts`](../../src/core/pattern.ts). Step reads are limited to drum tracks (parts 0-6), the only ones verified; synth tracks store notes in a piano roll with its own read addresses.
 - **Client-only page.** [`src/app/page.tsx`](../../src/app/page.tsx) loads the translator with `ssr: false`, because Web MIDI and `localStorage` don't exist during the static build.
 - **New mappings start with no output.** A mapping that silently forwards to the first port it finds (often a network session) is a surprise; the user picks the destination.
 
 ## Constraints & traps
 
+- **The reported pattern length is not a bound.** A KICK whose `30 5p 16` said 1 step held notes on steps 8 and 16 (observed 2026-12-13). Reads and exports cover whole 16-step pages, at least one; steps past the reported length are only dimmed.
+- **A pattern change forgets the steps.** They belong to the old pattern; read again to see the new one.
 - **Step presses are toggles, and all of a track's step buttons share one address.** The button is the first data byte (0-based step), and the `0x20` bit in the mid byte means "removed". A step match keys on the step number and fires for both on and off; Learn leaves the track open, because the buttons edit whichever track is selected. Observed on hardware 2026-12-13 from front-panel presses; the reference documents the same format only as a host write.
 - **Gestures arrive with status chatter.** A step press is followed by `MasterKnobMode` (`01 10 2D`) and `PatternKnobMode` (`01 1p 39`) for every track. `isStatus()` marks these; Learn ignores them and the monitor hides them unless asked.
 

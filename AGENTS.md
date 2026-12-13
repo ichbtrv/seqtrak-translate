@@ -39,7 +39,7 @@ The rest of this document is good defaults, not hard rules. The developer's inst
 
 ## Ways to hurt yourself
 
-1. **Sending destructive SysEx to the SEQTRAK.** `01 34 00` (factory reset), `01 40 00` / `01 41 00` / `01 42 00` (remove project / sound / element) and `01 31 xx` (defragmentation) wipe user data. Never send them, not even in tests against hardware. The translator is read-only toward the SEQTRAK.
+1. **Sending destructive SysEx to the SEQTRAK.** `01 34 00` (factory reset), `01 40 00` / `01 41 00` / `01 42 00` (remove project / sound / element) and `01 31 xx` (defragmentation) wipe user data. Never send them, not even in tests against hardware. The translator never writes to the SEQTRAK; it sends only Parameter Requests.
 2. **Changing the user's device settings silently.** Transmit flags (`00 00 10`, `00 00 13`, `00 00 14`) are user settings. Read them first. Write only as an explicit action, and restore the previous value.
 3. **Re-typing a track or writing a pattern.** `01 33 00` deletes the track's pattern, and pattern writes need a stopped sequencer. Both are outside this project's scope. Don't add them casually.
 4. **Off-by-one between part and channel.** Parts are 0-10 and channels are 1-11. Name variables `part` or `channel`, never `track` for a number.

@@ -8,6 +8,7 @@ import { useTranslator } from "@/hooks/use-translator"
 import { cn } from "@/lib/utils"
 
 import { MappingEditor } from "./mapping-editor"
+import { PatternView } from "./pattern-view"
 import { Section } from "./section"
 import { Monitor } from "./monitor"
 import { TrackRack } from "./track-rack"
@@ -132,6 +133,7 @@ export default function Translator() {
             )}
             <TrackRack live={t.live} />
           </Section>
+          <PatternView live={t.live} reading={t.reading} readPattern={t.readPattern} exportMidi={t.exportMidi} />
           <div className="grid gap-12 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:gap-8">
             <MappingEditor
               mappings={t.mappings}

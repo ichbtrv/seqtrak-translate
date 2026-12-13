@@ -162,7 +162,7 @@ export function MappingEditor({ mappings, outputs, learning, fired, setMappings,
 
   return (
     <Section
-      index="02"
+      index="03"
       title="Mappings"
       aside={<Button variant="primary" onClick={addMapping}>Add mapping</Button>}
     >

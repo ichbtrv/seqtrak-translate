@@ -1,3 +1,4 @@
+import { parseStepNote, type StepNote } from './pattern'
 import { CC_NAMES, PARAMETERS } from './tables.generated'
 
 export const TRACKS = [
@@ -11,7 +12,9 @@ export type SeqtrakEvent =
   | { kind: 'param'; key: string; name: string; block: string; part: number | null; value: number | null; data: number[] }
   | { kind: 'partSelected'; part: number }
   | { kind: 'pattern'; part: number; pattern: number }
-  | { kind: 'step'; part: number; step: number; on: boolean; note: number | null; velocity: number | null }
+  | { kind: 'step'; part: number; step: number; on: boolean; note: number | null; velocity: number | null; gate: number | null }
+  /** Reply to a step read: what is on that step right now. */
+  | { kind: 'stepRead'; part: number; step: number; note: StepNote | null }
   | { kind: 'transport'; state: 'start' | 'continue' | 'stop' }
   | { kind: 'clock' }
   | { kind: 'unknown'; data: number[] }
@@ -49,8 +52,13 @@ function decodeSysex(data: number[]): SeqtrakEvent {
   // Step toggles on the front panel: 70 0p 00 adds a note (step, note, velocity, gate MSB, gate LSB), 70 2p 00 removes one (step).
   if (ah === 0x70 && al === 0x00 && (am & 0x0f) <= 10) {
     const part = am & 0x0f
-    if (am >> 4 === 0 && payload.length === 5) return { kind: 'step', part, step: payload[0], on: true, note: payload[1], velocity: payload[2] }
-    if (am >> 4 === 2 && payload.length === 1) return { kind: 'step', part, step: payload[0], on: false, note: null, velocity: null }
+    if (am >> 4 === 0 && payload.length === 5)
+      return { kind: 'step', part, step: payload[0], on: true, note: payload[1], velocity: payload[2], gate: (payload[3] << 7) | payload[4] }
+    if (am >> 4 === 2 && payload.length === 1) return { kind: 'step', part, step: payload[0], on: false, note: null, velocity: null, gate: null }
+  }
+  // Step read replies: 70 4p ss, six bytes of note info or none for an empty step.
+  if (ah === 0x70 && am >> 4 === 4 && (am & 0x0f) <= 10 && (payload.length === 6 || payload.length === 0)) {
+    return { kind: 'stepRead', part: am & 0x0f, step: al, note: parseStepNote(payload) }
   }
   const { key, part, entry } = lookupParam(ah, am, al)
 
@@ -111,6 +119,7 @@ export function describe(event: SeqtrakEvent): string {
     case 'partSelected': return `selected ${trackName(event.part)}`
     case 'pattern': return `${trackName(event.part)} pattern ${event.pattern + 1}`
     case 'step': return `${trackName(event.part)} step ${event.step + 1} ${event.on ? `on, note ${event.note} vel ${event.velocity}` : 'off'}`
+    case 'stepRead': return `${trackName(event.part)} step ${event.step + 1} read: ${event.note ? `note ${event.note.note} vel ${event.note.velocity}` : 'empty'}`
     case 'transport': return `transport ${event.state}`
     case 'clock': return 'clock'
     case 'unknown': return `unknown ${formatBytes(event.data)}`
