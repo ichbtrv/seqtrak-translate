@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { BRIDGE_URL, type ClipEdit, patternEdit, stepEdit } from '@/core/bridge'
 import { decode, describe, isStatus, type SeqtrakEvent } from '@/core/decode'
 import { type Mapping, matchFromEvent, translate } from '@/core/mapping'
 import { currentPatternRequest, patternLengthRequest, patternToMidi, replyAddress, stepReadRequest, stepsToRead } from '@/core/pattern'
@@ -15,6 +16,8 @@ const REPLY_TIMEOUT_MS = 250
 const ATTEMPTS = 3
 
 export type Reading = { part: number; done: number; total: number } | null
+/** The Ableton bridge: which drum part's clip it keeps in step, and whether the last edit reached it. */
+export type Sync = { part: number; reachable: boolean } | null
 
 const hex = (bytes: readonly number[]) => bytes.map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')
 
@@ -25,6 +28,12 @@ function loadMappings(): Mapping[] {
   } catch {
     return []
   }
+}
+
+const knownSteps = (state: LiveState, part: number) => {
+  const track = state.tracks[part]
+  const length = stepsToRead(track.lengths[track.pattern ?? 0])
+  return { length, steps: Array.from({ length }, (_, i) => track.steps[i] ?? null) }
 }
 
 const portsOf = (map: MIDIInputMap | MIDIOutputMap): Port[] =>
@@ -43,6 +52,11 @@ export function useTranslator() {
   const [reading, setReading] = useState<Reading>(null)
   /** Replies we are waiting for, by "ah am al". */
   const pending = useRef(new Map<string, () => void>())
+  const [sync, setSync] = useState<Sync>(null)
+  const syncPart = useRef<number | null>(null)
+  const bridgeQueue = useRef(Promise.resolve())
+  const readingRef = useRef(false)
+  const resync = useRef<(part: number) => void>(() => {})
 
   // The MIDI callback reads and writes these refs directly; React state is a once-per-frame snapshot.
   const live = useRef<LiveState>(initialState())
@@ -60,6 +74,14 @@ export function useTranslator() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(mappings))
   }, [mappings])
   useEffect(() => { learningRef.current = learning }, [learning])
+
+  /** Edits go out one after another, so two quick presses of one step can't arrive in the wrong order. */
+  const sendToBridge = useCallback((edit: ClipEdit) => {
+    bridgeQueue.current = bridgeQueue.current.then(async () => {
+      const reachable = await fetch(BRIDGE_URL, { method: 'POST', body: JSON.stringify(edit) }).then((r) => r.ok, () => false)
+      setSync((s) => (s && s.reachable !== reachable ? { ...s, reachable } : s))
+    })
+  }, [])
 
   const connect = useCallback(async () => {
     setStatus('requesting')
@@ -99,7 +121,11 @@ export function useTranslator() {
       if (!event) return
       const time = msg.timeStamp
 
+      const before = event.kind === 'pattern' ? live.current.tracks[event.part].pattern : null
       live.current = reduce(live.current, event, time)
+      if (event.kind === 'step' && event.part === syncPart.current) sendToBridge(stepEdit(event.step, live.current.tracks[event.part].steps[event.step] ?? null))
+      // Our own pattern read also answers at 30 5p 0F, so only a real change from a known pattern counts.
+      if (event.kind === 'pattern' && event.part === syncPart.current && before !== null && before !== event.pattern && !readingRef.current) resync.current(event.part)
       const out = translate(event, raw, mappingsRef.current)
       for (const o of out) access.outputs.get(o.output)?.send(o.data)
       if (out.length) {
@@ -121,7 +147,7 @@ export function useTranslator() {
       dirty.current = true
     }
     return () => { input.onmidimessage = null }
-  }, [access, inputId])
+  }, [access, inputId, sendToBridge])
 
   useEffect(() => {
     let raf = 0
@@ -156,6 +182,7 @@ export function useTranslator() {
     }
 
     setReading({ part, done: 0, total: 0 })
+    readingRef.current = true
     try {
       if (!(await request(currentPatternRequest(part)))) return false
       const pattern = live.current.tracks[part].pattern ?? 0
@@ -168,18 +195,34 @@ export function useTranslator() {
       }
       return true
     } finally {
+      readingRef.current = false
       setReading(null)
     }
   }, [access, inputId])
 
   const exportMidi = useCallback((part: number, name: string) => {
     const track = live.current.tracks[part]
-    const length = stepsToRead(track.lengths[track.pattern ?? 0])
-    const steps = Array.from({ length }, (_, i) => track.steps[i] ?? null)
+    const { steps, length } = knownSteps(live.current, part)
     const url = URL.createObjectURL(new Blob([patternToMidi(steps, length, name)], { type: 'audio/midi' }))
     const a = Object.assign(document.createElement('a'), { href: url, download: `${name.toLowerCase().replace(/\W+/g, '-')}-pattern-${(track.pattern ?? 0) + 1}.mid` })
     a.click()
     URL.revokeObjectURL(url)
+  }, [])
+
+  /** Reads the part's pattern, writes it to the bridge's clip, then keeps that clip in step with presses and pattern changes. */
+  const startSync = useCallback(async (part: number) => {
+    syncPart.current = part
+    setSync({ part, reachable: true })
+    if (!(await readPattern(part)) || syncPart.current !== part) return false
+    const { steps, length } = knownSteps(live.current, part)
+    sendToBridge(patternEdit(steps, length))
+    return true
+  }, [readPattern, sendToBridge])
+  useEffect(() => { resync.current = (part) => void startSync(part) }, [startSync])
+
+  const stopSync = useCallback(() => {
+    syncPart.current = null
+    setSync(null)
   }, [])
 
   const addMapping = useCallback(() => {
@@ -196,7 +239,7 @@ export function useTranslator() {
   return {
     status, addMapping, connect, inputs, outputs, inputId, setInputId,
     mappings, setMappings, learning, setLearning,
-    reading, readPattern, exportMidi,
+    reading, readPattern, exportMidi, sync, startSync, stopSync,
     ...frame,
   }
 }

@@ -9,7 +9,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "eslint",
-    "gen:tables": "node scripts/gen-tables.mjs"
+    "gen:tables": "node scripts/gen-tables.mjs",
+    "build:bridge": "node scripts/build-bridge.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

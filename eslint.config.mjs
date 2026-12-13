@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Runs inside Max for Live (CommonJS Node and the ES5 [js] engine), not in the app.
+    "bridge/**",
   ]),
 ]);
 
