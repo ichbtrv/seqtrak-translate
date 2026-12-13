@@ -22,7 +22,7 @@ export function Monitor({ log, clocks }: { log: LogEntry[]; clocks: number }) {
   const shown = showStatus ? log : log.filter((e) => !e.status)
   return (
     <Section
-      index="03"
+      index="04"
       title="Monitor"
       aside={
         <>

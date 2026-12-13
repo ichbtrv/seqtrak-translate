@@ -29,8 +29,8 @@ describe('decode', () => {
   })
 
   it('decodes step-on and step-off from the front panel', () => {
-    expect(decode(bytes('F0 43 10 7F 1C 0C 70 06 00 08 3C 64 00 78 F7'))).toEqual({ kind: 'step', part: 6, step: 8, on: true, note: 60, velocity: 100 })
-    expect(decode(bytes('F0 43 10 7F 1C 0C 70 26 00 08 F7'))).toEqual({ kind: 'step', part: 6, step: 8, on: false, note: null, velocity: null })
+    expect(decode(bytes('F0 43 10 7F 1C 0C 70 06 00 08 3C 64 00 78 F7'))).toEqual({ kind: 'step', part: 6, step: 8, on: true, note: 60, velocity: 100, gate: 120 })
+    expect(decode(bytes('F0 43 10 7F 1C 0C 70 26 00 08 F7'))).toEqual({ kind: 'step', part: 6, step: 8, on: false, note: null, velocity: null, gate: null })
   })
 
   it('keeps unknown SysEx instead of dropping it', () => {

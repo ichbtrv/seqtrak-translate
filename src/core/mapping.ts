@@ -111,6 +111,8 @@ export function matchFromEvent(event: SeqtrakEvent): Match | null {
     case 'partSelected': return { kind: 'partSelected' }
     case 'transport':
     case 'clock': return { kind: 'transport' }
+    // Replies to the app's own step reads are not interactions.
+    case 'stepRead':
     case 'unknown': return null
   }
 }

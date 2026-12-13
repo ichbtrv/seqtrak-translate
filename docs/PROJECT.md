@@ -13,7 +13,7 @@ TODO(maintainer): Who else relies on it (a specific rig, a product, other develo
 
 1. **Every interaction is translatable.** If the SEQTRAK reports a gesture, the translator decodes it and exposes it to the mapping. That includes gestures that arrive only as SysEx. A gesture that is silently dropped is a bug.
 2. **Live-safe.** The translator sits in a performance signal path. It must add no perceptible latency, and it must not stall or crash on malformed or unexpected input.
-3. **Read-only toward the SEQTRAK by default.** The translator observes the machine and does not reconfigure it. Any write, such as turning on a transmit flag, is explicit, reversible, and restores the previous value.
+3. **Never writes to the SEQTRAK by default.** The translator observes the machine and does not reconfigure it. It may ask for state with Parameter Requests (reading a pattern), which change nothing. Any write, such as turning on a transmit flag, is explicit, reversible, and restores the previous value.
 4. **Protocol facts come from the reference, with their confidence level.** Behaviour marked `verified on hardware` in the SEQTRAK reference can be relied on. Anything marked `untested` is treated as a guess until it is observed.
 
 ## Non-goals
