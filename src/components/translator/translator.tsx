@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { Dither, INK } from "@/components/ui/dither"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { TRACKS } from "@/core/decode"
 import { useTranslator } from "@/hooks/use-translator"
@@ -21,13 +22,18 @@ function Readout({ label, children, className }: { label: string; children: Reac
 }
 
 function Mark() {
-  return <span aria-hidden className="dither-glow inline-block size-3.5 rounded-[1px] text-signal" />
+  return (
+    <span className="inline-block size-4">
+      <Dither mode="radial" pixel={2} palette={[INK.white, INK.pink, INK.signal, INK.data]} />
+    </span>
+  )
 }
 
 function ConnectPanel({ status, connect }: Pick<ReturnType<typeof useTranslator>, "status" | "connect">) {
   return (
     <Section index="00" title="Connect">
-      <div className="grid max-w-3xl gap-6 border border-border bg-panel p-6 md:grid-cols-[1fr_auto] md:items-end">
+      <div className="grid max-w-4xl border border-border bg-panel md:grid-cols-[1fr_15rem]">
+        <div className="grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-end">
         <ol className="grid gap-3 text-sm">
           {[
             ["USB", "Plug the SEQTRAK into this computer, and any devices you want to control."],
@@ -59,6 +65,10 @@ function ConnectPanel({ status, connect }: Pick<ReturnType<typeof useTranslator>
             </>
           )}
         </div>
+        </div>
+        <div className="relative hidden min-h-48 border-l border-border md:block">
+          <Dither mode="linear" angle={125} pixel={4} palette={[INK.clear, INK.pink, INK.signal, INK.data]} />
+        </div>
       </div>
     </Section>
   )
@@ -70,7 +80,7 @@ export default function Translator() {
 
   return (
     <div className="min-h-screen pb-20">
-      <header className="sticky top-0 z-10 mb-10 border-b border-border bg-background/92 backdrop-blur-[2px]">
+      <header className="sticky top-0 z-10 mb-10 bg-background/92 backdrop-blur-[2px]">
         <div className="mx-auto flex h-14 max-w-[1440px] items-stretch px-6">
         <div className="mr-auto flex items-center gap-2.5">
           <Mark />
@@ -93,7 +103,9 @@ export default function Translator() {
         )}
         <Readout label="Transport">
           <span className="flex items-center gap-2" aria-live="polite">
-            <span aria-hidden className={cn("inline-block size-2 rounded-[1px]", t.live.playing ? "dither-glow text-signal" : "bg-unlit")} />
+            <span aria-hidden className="inline-block size-2.5 bg-unlit">
+              {t.live.playing && <Dither mode="radial" pixel={1} palette={[INK.white, INK.signal, INK.data]} />}
+            </span>
             {t.live.playing ? "Play" : "Stop"}
           </span>
         </Readout>
@@ -101,6 +113,9 @@ export default function Translator() {
         <Readout label="Track" className="w-28 pr-0">
           <span className={t.live.selectedPart === null ? "" : "text-signal"}>{selected}</span>
         </Readout>
+        </div>
+        <div className="h-2">
+          <Dither mode="linear" angle={0} pixel={2} palette={[INK.data, INK.signal, INK.pink, INK.clear]} />
         </div>
       </header>
       <main className="mx-auto max-w-[1440px] px-6">

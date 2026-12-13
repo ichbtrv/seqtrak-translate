@@ -3,6 +3,7 @@
 import { XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Dither, INK } from "@/components/ui/dither"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
@@ -162,8 +163,12 @@ export function MappingEditor({ mappings, outputs, learning, fired, setMappings,
             return (
               <li key={m.id} className={cn("grid gap-2.5 px-3 py-3 transition-opacity", !m.enabled && "opacity-50")}>
                 <div className="flex items-center gap-3">
-                  <span className="relative size-2 rounded-[1px] bg-unlit" aria-hidden>
-                    {fired[m.id] && <span key={fired[m.id]} className="dither-glow blink-out absolute inset-0 text-signal" />}
+                  <span className="relative size-2.5 bg-unlit" aria-hidden>
+                    {fired[m.id] && (
+                      <span key={fired[m.id]} className="blink-out absolute inset-0">
+                        <Dither mode="radial" pixel={1} palette={[INK.white, INK.signal, INK.data]} />
+                      </span>
+                    )}
                   </span>
                   <span className="w-5 font-mono text-[11px] text-muted-foreground tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                   <Switch aria-label="Enabled" checked={m.enabled} onCheckedChange={(enabled) => update(m.id, { enabled })} />
@@ -197,6 +202,14 @@ export function MappingEditor({ mappings, outputs, learning, fired, setMappings,
             )
           })}
         </ul>
+      )}
+      {!outputs.some((p) => /IAC/i.test(p.name)) && (
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          <span className="label mr-2 text-foreground">Ableton</span>
+          To send into a DAW on this Mac, open Audio MIDI Setup → Window → Show MIDI Studio, double-click{" "}
+          <span className="font-medium text-foreground">IAC Driver</span>, tick “Device is online”, then reconnect. Pick{" "}
+          <span className="font-mono text-foreground">IAC Driver Bus 1</span> as the output here and as a MIDI input in Ableton.
+        </p>
       )}
     </Section>
   )

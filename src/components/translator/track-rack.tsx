@@ -1,8 +1,10 @@
+import { Dither, INK } from "@/components/ui/dither"
 import { TRACKS } from "@/core/decode"
 import type { LiveState, TrackState } from "@/core/state"
 import { cn } from "@/lib/utils"
 
 const LEVEL_TICKS = 16
+const PAD_PALETTE = [INK.white, INK.pink, INK.signal, INK.data, INK.clear]
 const PAN_TICKS = 9
 
 function LevelLadder({ value }: { value: number | null }) {
@@ -49,9 +51,13 @@ function Strip({ part, track, selected }: { part: number; track: TrackState; sel
   return (
     <section
       aria-label={TRACKS[part]}
-      className={cn("relative grid min-w-0 content-start justify-items-center gap-3.5 px-2 pt-3 pb-4", selected && "bg-signal/[0.06]")}
+      className={cn("relative grid min-w-0 content-start justify-items-center gap-3.5 px-2 pt-3.5 pb-4", selected && "bg-signal/[0.05]")}
     >
-      <span aria-hidden className={cn("absolute inset-x-0 top-0 h-0.5", selected ? "bg-signal" : "bg-transparent")} />
+      {selected && (
+        <span aria-hidden className="absolute inset-x-0 top-0 h-1">
+          <Dither mode="linear" angle={0} pixel={2} palette={[INK.data, INK.signal, INK.pink]} />
+        </span>
+      )}
       <header className="grid justify-items-center gap-1">
         <span className="font-mono text-[10px] text-muted-foreground tabular-nums">{String(part + 1).padStart(2, "0")}</span>
         <span className={cn("font-mono text-[11px] font-semibold tracking-[0.06em] whitespace-nowrap", selected && "text-signal")}>
@@ -60,9 +66,14 @@ function Strip({ part, track, selected }: { part: number; track: TrackState; sel
       </header>
 
       <div className="relative aspect-square w-full max-w-14 rounded-[2px] border border-border bg-recess">
-        <span className={cn("absolute inset-1 rounded-[1px] text-signal", held ? "dither-glow" : "dither opacity-[0.08]")} />
+        <span aria-hidden className="dither absolute inset-1 text-foreground opacity-[0.07]" />
+        <span aria-hidden className={cn("absolute inset-1 transition-opacity duration-75", held ? "opacity-100" : "opacity-0")}>
+          <Dither mode="radial" pixel={2} palette={PAD_PALETTE} />
+        </span>
         {track.lastNoteAt > 0 && (
-          <span key={track.lastNoteAt} aria-hidden className="dither-glow blink-out absolute inset-1 rounded-[1px] text-signal" />
+          <span key={track.lastNoteAt} aria-hidden className="blink-out absolute inset-1">
+            <Dither mode="radial" pixel={2} palette={PAD_PALETTE} />
+          </span>
         )}
       </div>
       <span className="-mt-1.5 h-3 font-mono text-[10px] text-muted-foreground">{held ? track.activeNotes.join(" ") : ""}</span>

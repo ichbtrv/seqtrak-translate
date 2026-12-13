@@ -26,6 +26,7 @@ Everything in [`src/core/`](../../src/core/) is pure and has no browser APIs. We
 
 ## Key decisions
 
+- **No virtual ports of our own.** Web MIDI can only use ports that exist. To reach a DAW on the same Mac, the user enables the IAC Driver; the app hints at it when no IAC port is present.
 - **Web MIDI in the browser, no native binding.** Chrome and Edge give direct MIDI and SysEx access to the SEQTRAK and to any output port. Web MIDI also delivers whole messages: it handles USB-MIDI padding, SysEx reassembly and running status itself. Safari has no Web MIDI.
 - **Translation runs in the MIDI callback, not in React.** Outputs are sent before any rendering. The UI reads refs and redraws at most once per animation frame, so a flood of clock ticks or slider bursts can't delay output.
 - **Passive listening, no polling.** The SEQTRAK broadcasts selected track, pattern, transport, preset and every parameter edit without being asked. Polling round trips take about 250 ms and are dropped about 1 time in 10.
