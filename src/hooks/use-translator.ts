@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BRIDGE_URL, type ClipEdit, patternEdit, stepEdit } from '@/core/bridge'
+import { BRIDGE_URL, type ClipEdit, DEFAULT_PADS, DRUM_PARTS, rackEdit, rackLength, rackStepEdits } from '@/core/bridge'
 import { decode, describe, isStatus, type SeqtrakEvent } from '@/core/decode'
 import { type Mapping, matchFromEvent, translate } from '@/core/mapping'
 import { currentPatternRequest, patternLengthRequest, patternToMidi, replyAddress, stepReadRequest, stepsToRead } from '@/core/pattern'
@@ -10,14 +10,18 @@ export type MidiStatus = 'idle' | 'requesting' | 'ready' | 'unsupported' | 'deni
 export type LogEntry = { id: number; time: number; kind: SeqtrakEvent['kind']; text: string; sent: number; status: boolean }
 
 const STORAGE_KEY = 'seqtrak-translate.mappings'
+const PADS_KEY = 'seqtrak-translate.pads'
 const LOG_SIZE = 200
 // About 1 in 10 isolated Parameter Requests is dropped by the SEQTRAK, and a dropped one looks like no reply at all.
 const REPLY_TIMEOUT_MS = 250
 const ATTEMPTS = 3
 
 export type Reading = { part: number; done: number; total: number } | null
-/** The Ableton bridge: which drum part's clip it keeps in step, and whether the last edit reached it. */
-export type Sync = { part: number; reachable: boolean } | null
+/**
+ * The Ableton bridge, while it keeps a Drum Rack clip in step with the drum tracks: whether the last edit reached
+ * it, and the drum parts whose pattern couldn't be read (their pads stay empty until they're edited).
+ */
+export type Sync = { reachable: boolean; missed: number[] } | null
 
 const hex = (bytes: readonly number[]) => bytes.map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')
 
@@ -36,6 +40,20 @@ const knownSteps = (state: LiveState, part: number) => {
   return { length, steps: Array.from({ length }, (_, i) => track.steps[i] ?? null) }
 }
 
+function loadPads(): number[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(PADS_KEY) ?? 'null')
+    return Array.isArray(parsed) && parsed.length === DEFAULT_PADS.length && parsed.every((n) => Number.isInteger(n) && n >= 0 && n <= 127)
+      ? parsed
+      : DEFAULT_PADS
+  } catch {
+    return DEFAULT_PADS
+  }
+}
+
+const rackParts = (state: LiveState, pads: readonly number[]) =>
+  DRUM_PARTS.map((part) => ({ pitch: pads[part], ...knownSteps(state, part) }))
+
 const portsOf = (map: MIDIInputMap | MIDIOutputMap): Port[] =>
   [...map.values()].map((p) => ({ id: p.id, name: p.name ?? p.id }))
 
@@ -53,10 +71,14 @@ export function useTranslator() {
   /** Replies we are waiting for, by "ah am al". */
   const pending = useRef(new Map<string, () => void>())
   const [sync, setSync] = useState<Sync>(null)
-  const syncPart = useRef<number | null>(null)
+  const syncing = useRef(false)
+  /** Length in steps of the clip the bridge holds; step edits repeat across it. */
+  const clipLength = useRef(0)
+  const [pads, setPads] = useState<number[]>(loadPads)
+  const padsRef = useRef(pads)
   const bridgeQueue = useRef(Promise.resolve())
   const readingRef = useRef(false)
-  const resync = useRef<(part: number) => void>(() => {})
+  const resync = useRef<(part: number) => Promise<void>>(async () => {})
 
   // The MIDI callback reads and writes these refs directly; React state is a once-per-frame snapshot.
   const live = useRef<LiveState>(initialState())
@@ -123,9 +145,12 @@ export function useTranslator() {
 
       const before = event.kind === 'pattern' ? live.current.tracks[event.part].pattern : null
       live.current = reduce(live.current, event, time)
-      if (event.kind === 'step' && event.part === syncPart.current) sendToBridge(stepEdit(event.step, live.current.tracks[event.part].steps[event.step] ?? null))
+      if (syncing.current && clipLength.current && event.kind === 'step' && DRUM_PARTS.includes(event.part)) {
+        const part = rackParts(live.current, padsRef.current)[event.part]
+        for (const edit of rackStepEdits(part, event.step, part.steps[event.step] ?? null, clipLength.current)) sendToBridge(edit)
+      }
       // Our own pattern read also answers at 30 5p 0F, so only a real change from a known pattern counts.
-      if (event.kind === 'pattern' && event.part === syncPart.current && before !== null && before !== event.pattern && !readingRef.current) resync.current(event.part)
+      if (syncing.current && event.kind === 'pattern' && DRUM_PARTS.includes(event.part) && before !== null && before !== event.pattern && !readingRef.current) void resync.current(event.part)
       const out = translate(event, raw, mappingsRef.current)
       for (const o of out) access.outputs.get(o.output)?.send(o.data)
       if (out.length) {
@@ -209,19 +234,51 @@ export function useTranslator() {
     URL.revokeObjectURL(url)
   }, [])
 
-  /** Reads the part's pattern, writes it to the bridge's clip, then keeps that clip in step with presses and pattern changes. */
-  const startSync = useCallback(async (part: number) => {
-    syncPart.current = part
-    setSync({ part, reachable: true })
-    if (!(await readPattern(part)) || syncPart.current !== part) return false
-    const { steps, length } = knownSteps(live.current, part)
-    sendToBridge(patternEdit(steps, length))
+  const sendRack = useCallback(() => {
+    const parts = rackParts(live.current, padsRef.current)
+    const previous = clipLength.current
+    clipLength.current = rackLength(parts)
+    sendToBridge(rackEdit(parts, previous))
+  }, [sendToBridge])
+
+  /**
+   * Reads every drum track, writes them into one Drum Rack clip (each on its pad), then keeps the clip in step with
+   * step presses and pattern changes.
+   */
+  const startSync = useCallback(async () => {
+    syncing.current = true
+    clipLength.current = 0
+    setSync({ reachable: true, missed: [] })
+    // A busy SEQTRAK drops more replies; a track that doesn't answer is skipped and tried once more at the end.
+    let missed: number[] = []
+    for (const part of DRUM_PARTS) {
+      if (!(await readPattern(part))) missed.push(part)
+      if (!syncing.current) return false
+    }
+    const retry = missed
+    missed = []
+    for (const part of retry) {
+      if (!(await readPattern(part))) missed.push(part)
+      if (!syncing.current) return false
+    }
+    if (missed.length === DRUM_PARTS.length) return false
+    setSync((s) => s && { ...s, missed })
+    sendRack()
     return true
-  }, [readPattern, sendToBridge])
-  useEffect(() => { resync.current = (part) => void startSync(part) }, [startSync])
+  }, [readPattern, sendRack])
+
+  useEffect(() => {
+    resync.current = async (part) => { if (await readPattern(part)) sendRack() }
+  }, [readPattern, sendRack])
+
+  useEffect(() => {
+    padsRef.current = pads
+    localStorage.setItem(PADS_KEY, JSON.stringify(pads))
+    if (syncing.current && clipLength.current) sendRack()
+  }, [pads, sendRack])
 
   const stopSync = useCallback(() => {
-    syncPart.current = null
+    syncing.current = false
     setSync(null)
   }, [])
 
@@ -239,7 +296,7 @@ export function useTranslator() {
   return {
     status, addMapping, connect, inputs, outputs, inputId, setInputId,
     mappings, setMappings, learning, setLearning,
-    reading, readPattern, exportMidi, sync, startSync, stopSync,
+    reading, readPattern, exportMidi, sync, startSync, stopSync, pads, setPads,
     ...frame,
   }
 }

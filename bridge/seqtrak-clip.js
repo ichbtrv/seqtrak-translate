@@ -7,8 +7,8 @@ outlets = 0
 var edit = null
 var clipPath = null
 
-function begin(from, span, length) {
-  edit = { from: from, span: span, length: length, notes: [] }
+function begin(from, span, length, fromPitch, pitchSpan) {
+  edit = { from: from, span: span, length: length, fromPitch: fromPitch, pitchSpan: pitchSpan, notes: [] }
 }
 
 function note(pitch, start, duration, velocity) {
@@ -30,7 +30,7 @@ function commit() {
     clip.set('loop_start', 0)
     clip.set('loop_end', e.length)
   }
-  clip.call('remove_notes_extended', 0, 128, e.from, e.span)
+  clip.call('remove_notes_extended', e.fromPitch, e.pitchSpan, e.from, e.span)
   if (e.notes.length) clip.call('add_new_notes', { notes: e.notes })
 }
 

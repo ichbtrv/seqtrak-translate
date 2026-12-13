@@ -6,7 +6,9 @@ const maxApi = require('max-api')
 const PORT = 7477 // BRIDGE_PORT in src/core/bridge.ts
 
 const forward = async (edit) => {
-  await maxApi.outlet('begin', edit.from, edit.span, edit.length ?? 0)
+  // A pitch limits the removal to one Drum Rack pad, so one drum part's edit can't touch another's notes.
+  const pitched = typeof edit.pitch === 'number'
+  await maxApi.outlet('begin', edit.from, edit.span, edit.length ?? 0, pitched ? edit.pitch : 0, pitched ? 1 : 128)
   for (const n of edit.notes) await maxApi.outlet('note', n.pitch, n.start, n.duration, n.velocity)
   await maxApi.outlet('commit')
 }

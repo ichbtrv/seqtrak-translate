@@ -3,18 +3,18 @@
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { TRACKS } from "@/core/decode"
+import { DRUM_PARTS } from "@/core/bridge"
 import { stepsToRead } from "@/core/pattern"
 import type { LiveState } from "@/core/state"
 import type { Reading, Sync } from "@/hooks/use-translator"
-import { cn } from "@/lib/utils"
+import { cn, noteName } from "@/lib/utils"
 
 import { Section } from "./section"
 
-// Step reads (70 4p ss) are verified for drum tracks only; synth tracks use the piano-roll model.
-const DRUM_PARTS = [0, 1, 2, 3, 4, 5, 6]
 const FOLLOW = "follow"
 
 export function PatternView({
@@ -25,19 +25,23 @@ export function PatternView({
   sync,
   startSync,
   stopSync,
+  pads,
+  setPads,
 }: {
   live: LiveState
   reading: Reading
   readPattern: (part: number) => Promise<boolean>
   exportMidi: (part: number, name: string) => void
   sync: Sync
-  startSync: (part: number) => Promise<boolean>
+  startSync: () => Promise<boolean>
   stopSync: () => void
+  pads: number[]
+  setPads: (pads: number[]) => void
 }) {
   const [chosen, setChosen] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
   const selected = live.selectedPart !== null && DRUM_PARTS.includes(live.selectedPart) ? live.selectedPart : 0
-  const part = sync?.part ?? chosen ?? selected
+  const part = chosen ?? selected
   const track = live.tracks[part]
   const pattern = track.pattern ?? 0
   const length = track.lengths[pattern]
@@ -53,7 +57,7 @@ export function PatternView({
   const toggleSync = async (on: boolean) => {
     setFailed(false)
     if (!on) return stopSync()
-    if (!(await startSync(part))) {
+    if (!(await startSync())) {
       stopSync()
       setFailed(true)
     }
@@ -66,10 +70,10 @@ export function PatternView({
       aside={
         <>
           <span className="label tabular-nums">
-            {busy ? `Reading ${reading.done}/${reading.total || "…"}` : `Pattern ${track.pattern === null ? "—" : pattern + 1} · ${length ?? "?"} steps`}
+            {busy ? `Reading ${TRACKS[reading.part]} ${reading.done}/${reading.total || "…"}` : `Pattern ${track.pattern === null ? "—" : pattern + 1} · ${length ?? "?"} steps`}
           </span>
           <Select value={chosen === null ? FOLLOW : String(chosen)} onValueChange={(v) => setChosen(v === FOLLOW ? null : Number(v))}>
-            <SelectTrigger aria-label="Pattern track" className="w-40" disabled={sync !== null}>
+            <SelectTrigger aria-label="Pattern track" className="w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper" align="end">
@@ -79,7 +83,7 @@ export function PatternView({
           </Select>
           <label className="flex items-center gap-2">
             <span className="label">Sync to Ableton</span>
-            <Switch size="sm" checked={sync !== null} onCheckedChange={toggleSync} disabled={busy && sync === null} aria-label="Sync this pattern to an Ableton clip" />
+            <Switch size="sm" checked={sync !== null} onCheckedChange={toggleSync} disabled={busy && sync === null} aria-label="Sync all drum tracks to an Ableton Drum Rack clip" />
           </label>
           <Button onClick={read} disabled={busy}>Read</Button>
           <Button variant="primary" onClick={() => exportMidi(part, TRACKS[part])} disabled={busy || !known}>Export .mid</Button>
@@ -89,6 +93,11 @@ export function PatternView({
       {failed && (
         <p role="status" className="mb-3 border border-signal/40 px-3 py-2 text-sm text-signal">
           The SEQTRAK didn&apos;t answer. Check that its output port is available and SysEx is on.
+        </p>
+      )}
+      {sync && sync.missed.length > 0 && (
+        <p role="status" className="mb-3 border border-signal/40 px-3 py-2 text-sm text-signal">
+          Couldn&apos;t read {sync.missed.map((p) => TRACKS[p]).join(", ")}; those pads stay empty in the clip. Turn sync off and on to try again.
         </p>
       )}
       {sync && !sync.reachable && (
@@ -118,6 +127,17 @@ export function PatternView({
           )
         })}
       </ol>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="label">Drum Rack pads</span>
+        {DRUM_PARTS.map((p) => (
+          <label key={p} className="flex items-center gap-1.5">
+            <span className="label">{TRACKS[p]}</span>
+            <Input aria-label={`${TRACKS[p]} pad note`} type="number" min={0} max={127} value={pads[p]} className="w-16"
+              onChange={(e) => setPads(pads.map((n, i) => (i === p ? Math.max(0, Math.min(127, Number(e.target.value) || 0)) : n)))} />
+            <span className="w-7 font-mono text-xs text-muted-foreground">{noteName(pads[p])}</span>
+          </label>
+        ))}
+      </div>
     </Section>
   )
 }
