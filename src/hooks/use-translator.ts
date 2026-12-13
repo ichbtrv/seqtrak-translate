@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { decode, describe, type SeqtrakEvent } from '../core/decode'
-import { type Mapping, matchFromEvent, translate } from '../core/mapping'
-import { initialState, type LiveState, reduce } from '../core/state'
+import { decode, describe, type SeqtrakEvent } from '@/core/decode'
+import { type Mapping, matchFromEvent, translate } from '@/core/mapping'
+import { initialState, type LiveState, reduce } from '@/core/state'
 
 export type Port = { id: string; name: string }
 export type MidiStatus = 'idle' | 'requesting' | 'ready' | 'unsupported' | 'denied'
@@ -126,9 +126,9 @@ export function useTranslator() {
       enabled: true,
       match: { kind: 'note', part: null },
       action: { kind: 'forward', channel: null },
-      output: outputs[0]?.id ?? null,
+      output: null,
     }])
-  }, [outputs])
+  }, [])
 
   return {
     status, addMapping, connect, inputs, outputs, inputId, setInputId,

@@ -6,13 +6,13 @@
 | --- | --- |
 | `npm test` | the whole Vitest suite. `npx vitest run src/core/core.test.ts` runs one file |
 | `npm run typecheck` | TypeScript, strict |
-| `npm run lint` | oxlint |
-| `npm run build` | typecheck plus a production build |
+| `npm run lint` | ESLint (Next.js config) |
+| `npm run build` | production static export into `out/` |
 
 ## What to test
 
 - **`src/core/`:** unit tests from raw byte sequences → events → state → output messages. Use real SEQTRAK messages from the protocol reference. Cover both voices of an FX slider, the preset triplet, and the part/channel mapping.
-- **`src/ui/`:** not unit-tested. Check it in the browser, either against a real SEQTRAK or by replacing `navigator.requestMIDIAccess` with a fake that has a SEQTRAK-named input (see [Development](../operations/00_development.md)).
+- **`src/components/`, `src/hooks/`:** not unit-tested. Check it in the browser, either against a real SEQTRAK or by replacing `navigator.requestMIDIAccess` with a fake that has a SEQTRAK-named input (see [Development](../operations/00_development.md)).
 - No test needs a real SEQTRAK.
 
 ## Proving a bug fix

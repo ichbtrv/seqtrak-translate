@@ -1,6 +1,6 @@
 # Architecture
 
-seqtrak-translate is a browser app with a one-way pipeline. MIDI comes in from the SEQTRAK through Web MIDI, is decoded into SEQTRAK-specific events, goes through a pure mapping step, and goes out as plain MIDI to other devices. The UI shows the same events.
+seqtrak-translate is a browser app (Next.js, static export) with a one-way pipeline. MIDI comes in from the SEQTRAK through Web MIDI, is decoded into SEQTRAK-specific events, goes through a pure mapping step, and goes out as plain MIDI to other devices. The UI shows the same events.
 
 ## Overview
 
@@ -14,23 +14,26 @@ flowchart LR
   STATE --> UI[UI, once per frame]
 ```
 
-Everything in [`src/core/`](../../src/core/) is pure and has no browser APIs. I/O and React live in [`src/ui/`](../../src/ui/).
+Everything in [`src/core/`](../../src/core/) is pure and has no browser APIs. Web MIDI wiring lives in [`src/hooks/use-translator.ts`](../../src/hooks/use-translator.ts); views live in [`src/components/translator/`](../../src/components/translator/).
 
 ## Components
 
 - **Decoder** ([`decode.ts`](../../src/core/decode.ts)) — one complete MIDI message → one `SeqtrakEvent`. It names parameters and CCs from [`tables.generated.ts`](../../src/core/tables.generated.ts). It must not know about mappings or targets.
 - **Live state** ([`state.ts`](../../src/core/state.ts)) — folds events into the current picture: selected track, transport, BPM (from the tempo parameter `30 40 76`, or from clock when clock out is on), per-track notes, volume, pan, preset, pattern.
 - **Translator** ([`mapping.ts`](../../src/core/mapping.ts)) — `translate(event, raw, mappings)` → output messages. Also `matchFromEvent` for Learn.
-- **Wiring** ([`useTranslator.ts`](../../src/ui/useTranslator.ts)) — owns `MIDIAccess`, runs decode → reduce → translate → send inside `onmidimessage`, and stores mappings in `localStorage`.
-- **UI** ([`App.tsx`](../../src/ui/App.tsx), [`TrackRack.tsx`](../../src/ui/TrackRack.tsx), [`MappingEditor.tsx`](../../src/ui/MappingEditor.tsx), [`EventLog.tsx`](../../src/ui/EventLog.tsx)) — dumb views over a per-frame snapshot.
+- **Wiring** ([`use-translator.ts`](../../src/hooks/use-translator.ts)) — owns `MIDIAccess`, runs decode → reduce → translate → send inside `onmidimessage`, and stores mappings in `localStorage`.
+- **UI** ([`src/components/translator/`](../../src/components/translator/)) — dumb views over a per-frame snapshot, built on restyled shadcn primitives. See [Design system](./04_design-system.md).
 
 ## Key decisions
 
+- **No virtual ports of our own.** Web MIDI can only use ports that exist. To reach a DAW on the same Mac, the user enables the IAC Driver; the app hints at it when no IAC port is present.
 - **Web MIDI in the browser, no native binding.** Chrome and Edge give direct MIDI and SysEx access to the SEQTRAK and to any output port. Web MIDI also delivers whole messages: it handles USB-MIDI padding, SysEx reassembly and running status itself. Safari has no Web MIDI.
 - **Translation runs in the MIDI callback, not in React.** Outputs are sent before any rendering. The UI reads refs and redraws at most once per animation frame, so a flood of clock ticks or slider bursts can't delay output.
 - **Passive listening, no polling.** The SEQTRAK broadcasts selected track, pattern, transport, preset and every parameter edit without being asked. Polling round trips take about 250 ms and are dropped about 1 time in 10.
 - **One event per message.** The track-change (`01 10 27`) and pattern-change (`30 5p 0F`) SysEx become `partSelected` and `pattern` events. Every other Parameter Change stays a `param` event keyed by its reference address (`30 5p 00`, where `p` is the part nibble).
 - **Read-only toward the SEQTRAK.** Nothing is ever sent back to the input device.
+- **Client-only page.** [`src/app/page.tsx`](../../src/app/page.tsx) loads the translator with `ssr: false`, because Web MIDI and `localStorage` don't exist during the static build.
+- **New mappings start with no output.** A mapping that silently forwards to the first port it finds (often a network session) is a surprise; the user picks the destination.
 
 ## Constraints & traps
 
