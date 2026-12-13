@@ -11,7 +11,7 @@ import { TRACKS } from "@/core/decode"
 import type { Action, Mapping, Match } from "@/core/mapping"
 import { PARAMETERS } from "@/core/tables.generated"
 import type { Port } from "@/hooks/use-translator"
-import { cn } from "@/lib/utils"
+import { cn, noteName } from "@/lib/utils"
 
 import { Section } from "./section"
 
@@ -56,9 +56,6 @@ function defaultAction(kind: Action["kind"]): Action {
   }
 }
 
-// Ableton's naming: note 60 is C3.
-const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-const noteName = (n: number) => `${NAMES[n % 12]}${Math.floor(n / 12) - 2}`
 
 const clamp7 = (s: string) => Math.max(0, Math.min(127, Number(s) || 0))
 
