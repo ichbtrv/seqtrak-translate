@@ -2,6 +2,8 @@
 
 Repo scripts worth knowing: package scripts, Makefile or justfile targets, and anything in a scripts folder.
 
+There are none yet. Add rows when the first ones land.
+
 ## Common scripts
 
 | Script | What it does | When to use it |
@@ -10,4 +12,4 @@ Repo scripts worth knowing: package scripts, Makefile or justfile targets, and a
 
 ## Gotchas
 
-- TODO(maintainer): Scripts that are slow, destructive, need env vars, or don't forward signals.
+- The SEQTRAK reference ships hardware probe scripts (Python + `rtmidi`) in `seqtrak-docs-main/tools/hardware-probe/`. They are read-only by default and handy for checking what the machine sends. Some of them **write** to the device; read one before running it.

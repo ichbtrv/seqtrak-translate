@@ -6,25 +6,25 @@
 
 # seqtrak-translate
 
-this is a repo to translate all seqtrack interactions to a midi translation layer
+A MIDI translation layer for the Yamaha SEQTRAK. Every interaction on the SEQTRAK (pads, knobs, FX sliders, sound, track and pattern changes, transport) is decoded and translated into MIDI that can control other devices.
 
 What it is, who it's for, and the principles behind it: [`docs/PROJECT.md`](./docs/PROJECT.md).
 
 ## What makes seqtrak-translate special?
 
-TODO(maintainer): Who relies on this project and why. These are the things we never compromise on.
+It lets a performer use the SEQTRAK as the controller for a whole rig. Downstream devices see only plain MIDI and never need to understand SEQTRAK SysEx. These are proposed principles; the maintainers still need to confirm them (see [`PROJECT.md`](./docs/PROJECT.md)).
 
-### 1. TODO(maintainer): Principle name
+### 1. Every interaction is translatable
 
-TODO(maintainer): What it means in practice and what it rules out.
+If the SEQTRAK reports it, the decoder exposes it, including interactions that arrive only as SysEx (track and pattern changes, every parameter an FX slider moves). Don't silently drop messages you don't understand. Decode them as unknown events instead.
 
-### 2. TODO(maintainer): Principle name, e.g. Performance
+### 2. Live-safe
 
-TODO(maintainer): The specific regressions you've seen before and want agents to watch for.
+This sits in a performance signal path. No perceptible added latency, no blocking I/O in the core, and no crash on malformed input. Watch for per-message allocations or lookups that grow with traffic: clock alone sends about 48 messages a second, and one FX slider sends bursts of about 100 messages a second.
 
-### 3. TODO(maintainer): Surfaces / platforms
+### 3. Surfaces / platforms
 
-TODO(maintainer): Each surface (web, desktop, mobile, CLI, API…), what it is, and whether new features must support it.
+TODO(maintainer): Not chosen yet (desktop app, CLI, embedded/ESP32?). Shared logic stays in the pure core (decoder, live state, translator) so any surface can reuse it.
 
 ## A note from the maintainers
 
@@ -34,14 +34,15 @@ The rest of this document is good defaults, not hard rules. The developer's inst
 
 ## Terminology
 
-- **you** = the agent reading this file. **we / maintainers** = TODO(maintainer): names or team. **user** = TODO(maintainer): who uses the product.
+- **you** = the agent reading this file. **we / maintainers** = TODO(maintainer): names or team. **user** = a musician using a SEQTRAK to drive other MIDI gear.
 - Domain terms: [`docs/internals/00_glossary.md`](./docs/internals/00_glossary.md). This is the only glossary. Never create a root `GLOSSARY.md`, even if a tool defaults to one.
 
 ## Ways to hurt yourself
 
-TODO(maintainer): The few destructive mistakes that are easy to make here. Be specific about the safe alternative.
-
-1. **TODO(maintainer): Hazard.** What not to do, why, and what to do instead.
+1. **Sending destructive SysEx to the SEQTRAK.** `01 34 00` (factory reset), `01 40 00` / `01 41 00` / `01 42 00` (remove project / sound / element) and `01 31 xx` (defragmentation) wipe user data. Never send them, not even in tests against hardware. The translator is read-only toward the SEQTRAK.
+2. **Changing the user's device settings silently.** Transmit flags (`00 00 10`, `00 00 13`, `00 00 14`) are user settings. Read them first. Write only as an explicit action, and restore the previous value.
+3. **Re-typing a track or writing a pattern.** `01 33 00` deletes the track's pattern, and pattern writes need a stopped sequencer. Both are outside this project's scope. Don't add them casually.
+4. **Off-by-one between part and channel.** Parts are 0-10 and channels are 1-11. Name variables `part` or `channel`, never `track` for a number.
 
 ## Git rules
 
@@ -57,8 +58,8 @@ Local git hooks in `.githooks/` enforce these. They are managed by `ichbtrv-init
 
 The most common defect is a change that works on the path you tested and is missing everywhere else. Before calling work done, walk this list and say which entries applied:
 
-- **Entry points.** TODO(maintainer): All the ways a user reaches a feature (views, settings, shortcuts, CLI flags…).
-- **Clients / platforms.** TODO(maintainer): List them, and where shared logic lives.
+- **Entry points.** Every SEQTRAK transport (USB, BLE, MIDI TRS) and both voices of an interaction (CC and SysEx). TODO(maintainer): user-facing entry points once a surface exists.
+- **Clients / platforms.** TODO(maintainer): List them. Shared logic lives in the pure core (decoder, live state, translator).
 - **Reverse states.** Every way in needs a way out and a way to see it (enable/disable, open/close). A one-way door is a bug.
 - **Docs.** Check whether the change makes existing guidance inaccurate. See [Documentation](#documentation).
 
@@ -68,11 +69,11 @@ See [`docs/operations/00_development.md`](./docs/operations/00_development.md) f
 
 - **Process lifecycle:** Start dev servers and builds from your own shell so they exit with your session. Never detach (`nohup`, `setsid`, `tmux`, etc.) unless asked.
 - **Stopping processes:** Kill only a PID you captured at spawn or the confirmed owner of your port. Never kill by name/pattern.
-- **Test data:** TODO(maintainer): Where it comes from, copy vs symlink, which files.
+- **Test data:** captured MIDI byte streams from a real SEQTRAK, copied into fixtures. No test may need hardware.
 
 ## Verifying
 
-- TODO(maintainer): The commands to run before handing back (tests, typecheck, lint), and which ones CI owns.
+- TODO(maintainer): The commands to run before handing back (tests, typecheck, lint), once a stack exists. There is no CI yet.
 - Follow [`docs/internals/02_testing.md`](./docs/internals/02_testing.md) for what to test and how to prove a bug fix (a test that fails before the fix). No sleeps or polling in tests.
 
 ## Pull requests
@@ -132,7 +133,8 @@ One or two sentences: what this area is responsible for.
 
 ## Where code lives
 
-- TODO(maintainer): `path/` — what it does; key patterns; doc to read first.
+- No application code yet. Planned shape: [`01_architecture.md`](./docs/internals/01_architecture.md).
+- `seqtrak-docs-main/` is a local, uncommitted copy of the community SEQTRAK protocol reference. It is the source of truth for addresses, CCs and observed behaviour. Read its `AGENTS.md` before protocol work, and don't edit it from here.
 
 ### Internal docs by area
 
@@ -152,5 +154,6 @@ Read the matching doc before changing code in that area.
 - Complexity belongs at the boundaries. Core logic stays pure, UI stays dumb.
 - Inferred types over annotations. `any` is the enemy.
 - Default to no comment. Write one only for a constraint, external quirk, or invariant the code can't show.
-- TODO(maintainer): Project-specific patterns and framework rules.
+- Hex addresses uppercase and space-separated, as in the reference: `30 40 76`.
+- When you rely on a protocol fact, check its confidence marker in the reference. `untested` facts need a comment and, if possible, a hardware check.
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it.
