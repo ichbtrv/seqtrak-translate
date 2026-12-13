@@ -1,28 +1,47 @@
 # Architecture
 
-TODO(maintainer): One or two sentences: what seqtrak-translate is and how it's put together.
+seqtrak-translate is a browser app with a one-way pipeline. MIDI comes in from the SEQTRAK through Web MIDI, is decoded into SEQTRAK-specific events, goes through a pure mapping step, and goes out as plain MIDI to other devices. The UI shows the same events.
 
 ## Overview
 
-TODO(maintainer): One paragraph. Add a diagram only if it clarifies something prose can't.
+```mermaid
+flowchart LR
+  ST[SEQTRAK] --> IN[Web MIDI input]
+  IN --> DEC[decode]
+  DEC --> STATE[reduce: live state]
+  DEC --> TR[translate]
+  TR --> OUT[Web MIDI outputs]
+  STATE --> UI[UI, once per frame]
+```
+
+Everything in [`src/core/`](../../src/core/) is pure and has no browser APIs. I/O and React live in [`src/ui/`](../../src/ui/).
 
 ## Components
 
-### TODO(maintainer): Component name
-
-TODO(maintainer): What it owns and what it must not do, with a link to its source.
-
-## Data flow
-
-TODO(maintainer): How a request / event moves through the system, end to end.
+- **Decoder** ([`decode.ts`](../../src/core/decode.ts)) — one complete MIDI message → one `SeqtrakEvent`. It names parameters and CCs from [`tables.generated.ts`](../../src/core/tables.generated.ts). It must not know about mappings or targets.
+- **Live state** ([`state.ts`](../../src/core/state.ts)) — folds events into the current picture: selected track, transport, BPM (from the tempo parameter `30 40 76`, or from clock when clock out is on), per-track notes, volume, pan, preset, pattern.
+- **Translator** ([`mapping.ts`](../../src/core/mapping.ts)) — `translate(event, raw, mappings)` → output messages. Also `matchFromEvent` for Learn.
+- **Wiring** ([`useTranslator.ts`](../../src/ui/useTranslator.ts)) — owns `MIDIAccess`, runs decode → reduce → translate → send inside `onmidimessage`, and stores mappings in `localStorage`.
+- **UI** ([`App.tsx`](../../src/ui/App.tsx), [`TrackRack.tsx`](../../src/ui/TrackRack.tsx), [`MappingEditor.tsx`](../../src/ui/MappingEditor.tsx), [`EventLog.tsx`](../../src/ui/EventLog.tsx)) — dumb views over a per-frame snapshot.
 
 ## Key decisions
 
-- **TODO(maintainer): Decision** — why it was made, and what it rules out. Record lasting ones as an [ADR](./adr/README.md).
+- **Web MIDI in the browser, no native binding.** Chrome and Edge give direct MIDI and SysEx access to the SEQTRAK and to any output port. Web MIDI also delivers whole messages: it handles USB-MIDI padding, SysEx reassembly and running status itself. Safari has no Web MIDI.
+- **Translation runs in the MIDI callback, not in React.** Outputs are sent before any rendering. The UI reads refs and redraws at most once per animation frame, so a flood of clock ticks or slider bursts can't delay output.
+- **Passive listening, no polling.** The SEQTRAK broadcasts selected track, pattern, transport, preset and every parameter edit without being asked. Polling round trips take about 250 ms and are dropped about 1 time in 10.
+- **One event per message.** The track-change (`01 10 27`) and pattern-change (`30 5p 0F`) SysEx become `partSelected` and `pattern` events. Every other Parameter Change stays a `param` event keyed by its reference address (`30 5p 00`, where `p` is the part nibble).
+- **Read-only toward the SEQTRAK.** Nothing is ever sent back to the input device.
 
 ## Constraints & traps
 
-- TODO(maintainer): Something a maintainer would get wrong without being told.
+- **Parameter keys keep the reference's lowercase `p` placeholder** (`30 5p 0F`). A key typed in uppercase won't match. The editor normalizes this.
+- **Multi-byte parameters only get a value when the byte count matches the documented size.** Strings and blobs keep their raw `data` and `value: null`, and they can't drive a CC mapping.
+- **Some app-only addresses have no Data List size** (e.g. `01 10 2D` MasterKnobMode). The generator falls back to the official-app size column; without it, multi-byte values decode as raw bytes.
+- **The reference CSV packs adjacent two-byte fields into one name cell.** The generator picks the field that starts at the address. See [`scripts/gen-tables.mjs`](../../scripts/gen-tables.mjs).
+- **The SEQTRAK's transmit settings gate everything.** SysEx is broadcast only when `Transmit System Exclusive` is on for the interface in use (`00 00 10` USB, `00 00 14` BLE).
+- **Master Effect and Send CCs arrive on channel 1** whatever track is selected. Single and Insertion Effect CCs arrive on the track's channel.
+- **Each track has its own pattern length.** One global playhead is only right when all tracks share the master length.
+- **The `01 1p 5x` slider mirror is never broadcast.** Follow the real parameter address instead.
 
 ## Related
 

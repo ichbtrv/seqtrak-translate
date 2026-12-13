@@ -12,3 +12,8 @@
 #   src/server/* docs/internals/04_server.md
 #   migrations/* docs/internals/05_database.md
 #   .github/workflows/* docs/operations/01_release.md
+
+src/core/* docs/internals/01_architecture.md
+src/ui/useTranslator.ts docs/internals/01_architecture.md
+scripts/* docs/internals/03_scripts.md
+package.json docs/internals/03_scripts.md
