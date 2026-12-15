@@ -54,5 +54,6 @@
       "category": "public.app-category.music",
       "target": "dmg"
     }
-  }
+  },
+  "packageManager": "pnpm@12.23.0"
 }

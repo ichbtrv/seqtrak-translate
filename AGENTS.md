@@ -59,7 +59,7 @@ Local git hooks in `.githooks/` enforce these. They are managed by `ichbtrv-init
 The most common defect is a change that works on the path you tested and is missing everywhere else. Before calling work done, walk this list and say which entries applied:
 
 - **Entry points.** Every SEQTRAK transport (USB, BLE, MIDI TRS) and both voices of an interaction (CC and SysEx). In the app: Connect, the input picker, Learn, and the mapping editor.
-- **Clients / platforms.** The desktop app (`npm run app`) and the same page in Chrome. Shared logic lives in `src/core/`.
+- **Clients / platforms.** The desktop app (`pnpm app`) and the same page in Chrome. Shared logic lives in `src/core/`.
 - **Reverse states.** Every way in needs a way out and a way to see it (enable/disable, open/close). A one-way door is a bug.
 - **Docs.** Check whether the change makes existing guidance inaccurate. See [Documentation](#documentation).
 
@@ -73,7 +73,7 @@ See [`docs/operations/00_development.md`](./docs/operations/00_development.md) f
 
 ## Verifying
 
-- Run `npm test`, `npm run typecheck` and `npm run lint` before handing back. There is no CI yet.
+- Run `pnpm test`, `pnpm typecheck` and `pnpm lint` before handing back. There is no CI yet.
 - For UI changes, check the app in Chrome. A fake `requestMIDIAccess` is enough when no SEQTRAK is connected.
 - Follow [`docs/internals/02_testing.md`](./docs/internals/02_testing.md) for what to test and how to prove a bug fix (a test that fails before the fix). No sleeps or polling in tests.
 

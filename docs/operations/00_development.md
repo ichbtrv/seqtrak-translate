@@ -4,30 +4,30 @@
 
 - A Yamaha SEQTRAK on OS V2.00, and a USB-C data cable.
 - At least one MIDI target to translate to (hardware, or a virtual port/soft synth).
-- Node.js and npm. Developed on Node 26.
-- Chrome or Edge, or the desktop app (Electron, installed with `npm install`). Safari has no Web MIDI, and Firefox's support is not tested.
+- Node.js and pnpm (the version in `packageManager` in `package.json`). Developed on Node 26.
+- Chrome or Edge, or the desktop app (Electron, installed with `pnpm install`). Safari has no Web MIDI, and Firefox's support is not tested.
 
 ## Install
 
 ```sh
-npm install
+pnpm install
 ```
 
 ## Running
 
 ```sh
-npm run dev
+pnpm dev
 ```
 
 Open the URL Next.js prints, click **Connect MIDI**, and allow MIDI with SysEx in the browser prompt. Web MIDI with SysEx only works in a secure context; `localhost` counts.
 
-To work in the desktop shell instead, keep `npm run dev` running and, in a second terminal:
+To work in the desktop shell instead, keep `pnpm dev` running and, in a second terminal:
 
 ```sh
-npm run app:dev
+pnpm app:dev
 ```
 
-The shell grants MIDI without a prompt. `npm run app` runs the built export instead, and `npm run dist` packages a DMG into `dist/`.
+The shell grants MIDI without a prompt. `pnpm app` runs the built export instead, and `pnpm dist` packages a DMG into `dist/`.
 
 ### Connecting the SEQTRAK
 
@@ -37,7 +37,7 @@ The shell grants MIDI without a prompt. `npm run app` runs the built export inst
 
 | Service | URL / port |
 | --- | --- |
-| Next.js dev server | http://localhost:3000 (`npm run dev -- -p <port>` to change) |
+| Next.js dev server | http://localhost:3000 (`pnpm dev -p <port>` to change) |
 
 ## Seeding data
 
