@@ -9,10 +9,12 @@
 | `pnpm lint` | ESLint: typescript-eslint, plus the React Hooks and React Compiler rules |
 | `pnpm build` | production build into `out/` |
 
+CI ([`ci.yml`](../../.github/workflows/ci.yml)) runs typecheck, lint, tests and the build on every PR and on `main`.
+
 ## What to test
 
 - **`src/core/`:** unit tests from raw byte sequences → events → state → output messages. Use real SEQTRAK messages from the protocol reference. Cover both voices of an FX slider, the preset triplet, and the part/channel mapping.
-- **`src/components/`, `src/hooks/`:** not unit-tested. Check it in the browser, either against a real SEQTRAK or by replacing `navigator.requestMIDIAccess` with a fake that has a SEQTRAK-named input (see [Development](../operations/00_development.md)).
+- **`src/components/`, `src/hooks/`:** not unit-tested. Check it in the browser, either against a real SEQTRAK or by replacing `navigator.requestMIDIAccess` with a fake that has a SEQTRAK-named input (see [Development](../operations/00_development.md)). [`scripts/screenshots/fake-midi.cjs`](../../scripts/screenshots/fake-midi.cjs) is a working example.
 - No test needs a real SEQTRAK.
 
 ## Proving a bug fix

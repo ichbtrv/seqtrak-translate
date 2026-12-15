@@ -10,6 +10,8 @@ Use your SEQTRAK to control your other MIDI gear: every pad, knob, slider and tr
 4. Click **Add mapping**, press **Learn**, and touch the control on the SEQTRAK you want to use.
 5. Under **Then**, choose what to send (pass through, a CC, or a program change), the channel, and the output device. New mappings send nothing until you choose an output. The square at the left of a mapping blinks each time it sends.
 
+![The Connect screen](../images/connect.png)
+
 Mappings are saved on this computer and come back the next time you open the app.
 
 ## FAQ

@@ -15,4 +15,6 @@ export default defineConfig([
   tseslint.configs.recommended,
   { files: ["src/**/*.{ts,tsx}"], extends: [reactHooks.configs.flat.recommended], languageOptions: { globals: globals.browser } },
   { files: ["electron/**", "scripts/**", "*.config.*"], languageOptions: { globals: globals.node } },
+  // Preloaded into the page.
+  { files: ["scripts/screenshots/fake-midi.cjs"], languageOptions: { globals: globals.browser } },
 ])

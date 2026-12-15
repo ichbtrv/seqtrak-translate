@@ -53,6 +53,7 @@ Local git hooks in `.githooks/` enforce these. They are managed by `ichbtrv-init
 - **Conventional commits:** `type(scope)!: subject`, subject of 72 characters or fewer. Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Example: `feat(auth): remember the last used login method`.
 - **Never bypass the hooks.** No `--no-verify`, no unsetting `core.hooksPath`. If a hook blocks you, fix the cause or ask the developer.
 - **Never push, open a PR, or merge** unless the developer asks.
+- **Never edit `version` or `CHANGELOG.md` by hand.** release-please owns them; the commit type decides the next version. See [Releasing](./docs/operations/01_release.md).
 
 ## Definition of done: hit every surface
 
@@ -62,6 +63,7 @@ The most common defect is a change that works on the path you tested and is miss
 - **Clients / platforms.** The desktop app (`pnpm app`) and the same page in Chrome. Shared logic lives in `src/core/`.
 - **Reverse states.** Every way in needs a way out and a way to see it (enable/disable, open/close). A one-way door is a bug.
 - **Docs.** Check whether the change makes existing guidance inaccurate. See [Documentation](#documentation).
+- **Screenshots.** A visible UI change means fresh `docs/images/` from `pnpm screenshots`.
 
 ## Dev servers and test data
 
@@ -73,7 +75,8 @@ See [`docs/operations/00_development.md`](./docs/operations/00_development.md) f
 
 ## Verifying
 
-- Run `pnpm test`, `pnpm typecheck` and `pnpm lint` before handing back. There is no CI yet.
+- Run `pnpm test`, `pnpm typecheck` and `pnpm lint` before handing back. CI runs the same checks plus the build on every PR ([`ci.yml`](./.github/workflows/ci.yml)).
+- For UI changes, run `pnpm screenshots` and commit `docs/images/`. The README shows them, and the docs map blocks a UI commit that doesn't stage them (use `Docs-Skip:` when the UI looks the same).
 - For UI changes, check the app in Chrome. A fake `requestMIDIAccess` is enough when no SEQTRAK is connected.
 - Follow [`docs/internals/02_testing.md`](./docs/internals/02_testing.md) for what to test and how to prove a bug fix (a test that fails before the fix). No sleeps or polling in tests.
 
@@ -154,6 +157,7 @@ Read the matching doc before changing code in that area.
 | Scripts           | [`03_scripts.md`](./docs/internals/03_scripts.md)               |
 | Design system     | [`04_design-system.md`](./docs/internals/04_design-system.md)   |
 | Local development | [`00_development.md`](./docs/operations/00_development.md)      |
+| Releasing         | [`01_release.md`](./docs/operations/01_release.md)              |
 
 ## Taste
 
