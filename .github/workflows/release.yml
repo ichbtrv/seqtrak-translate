@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  # Keeps a release PR open with the next version and changelog, worked out from conventional commits. Merging it
+  # tags the release and publishes it on GitHub.
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+
+  dmg:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+      - run: pnpm dist
+        env:
+          # No Developer ID yet: build unsigned rather than pick up whatever identity the runner has.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - run: gh release upload "$TAG" dist/*.dmg
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}

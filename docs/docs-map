@@ -21,3 +21,7 @@ scripts/* docs/internals/03_scripts.md
 bridge/* docs/internals/01_architecture.md
 electron/* docs/internals/01_architecture.md
 package.json docs/internals/03_scripts.md
+src/components/* docs/images/app.png
+src/globals.css docs/images/app.png
+.github/workflows/* docs/operations/01_release.md
+release-please-config.json docs/operations/01_release.md

@@ -13,7 +13,8 @@
     "build:bridge": "node scripts/build-bridge.mjs",
     "app": "vite build && electron .",
     "app:dev": "node scripts/app-dev.mjs",
-    "dist": "vite build && electron-builder --mac"
+    "dist": "vite build && electron-builder --mac --publish never",
+    "screenshots": "node scripts/screenshots/index.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
