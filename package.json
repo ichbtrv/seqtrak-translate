@@ -12,7 +12,7 @@
     "gen:tables": "node scripts/gen-tables.mjs",
     "build:bridge": "node scripts/build-bridge.mjs",
     "app": "next build && electron .",
-    "app:dev": "ELECTRON_START_URL=http://localhost:3000 electron .",
+    "app:dev": "node scripts/app-dev.mjs",
     "dist": "next build && electron-builder --mac"
   },
   "devDependencies": {

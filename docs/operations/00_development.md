@@ -21,13 +21,13 @@ pnpm dev
 
 Open the URL Next.js prints, click **Connect MIDI**, and allow MIDI with SysEx in the browser prompt. Web MIDI with SysEx only works in a secure context; `localhost` counts.
 
-To work in the desktop shell instead, keep `pnpm dev` running and, in a second terminal:
+To work in the desktop shell instead, run this in place of `pnpm dev`:
 
 ```sh
 pnpm app:dev
 ```
 
-The shell grants MIDI without a prompt. `pnpm app` runs the built export instead, and `pnpm dist` packages a DMG into `dist/`.
+It starts the dev server, opens the shell on it, and stops the server when you quit the app. The shell grants MIDI without a prompt. `pnpm app` runs the built export instead, and `pnpm dist` packages a DMG into `dist/`.
 
 ### Connecting the SEQTRAK
 
