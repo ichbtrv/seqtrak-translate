@@ -5,12 +5,12 @@ Use your SEQTRAK to control your other MIDI gear: every pad, knob, slider and tr
 ## Getting started
 
 1. Connect the SEQTRAK and the devices you want to control to your computer.
-2. Open seqtrak-translate in Chrome or Edge, and click **Connect MIDI**. Allow MIDI access, including SysEx, when the browser asks.
+2. Open the seqtrak-translate app and click **Connect MIDI**. (In Chrome or Edge it works the same; allow MIDI access, including SysEx, when the browser asks.)
 3. Check that **From** shows your SEQTRAK. Play a pad: its track lights up and the event appears under **Incoming**.
 4. Click **Add mapping**, press **Learn**, and touch the control on the SEQTRAK you want to use.
 5. Under **Then**, choose what to send (pass through, a CC, or a program change), the channel, and the output device. New mappings send nothing until you choose an output. The square at the left of a mapping blinks each time it sends.
 
-Mappings are saved in the browser and come back the next time you open the app.
+Mappings are saved on this computer and come back the next time you open the app.
 
 ## FAQ
 
@@ -38,4 +38,4 @@ Under **Drum Rack pads**, set **Play live to** to **IAC Driver Bus 1**, and set 
 Use the IAC Driver, the virtual MIDI bus built into macOS. Open Audio MIDI Setup, choose Window → Show MIDI Studio, double-click **IAC Driver** and tick **Device is online**. Reconnect in seqtrak-translate, pick **IAC Driver Bus 1** as a mapping's output, and in Ableton's MIDI preferences turn on **Track** (for notes) and **Remote** (for MIDI-mapping CCs) for the IAC input.
 
 **It doesn't work in Safari.**
-Safari has no Web MIDI. Use Chrome or Edge.
+Safari has no Web MIDI. Use the seqtrak-translate app, or Chrome or Edge.

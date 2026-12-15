@@ -1,0 +1,4 @@
+# Packages not listed here may not run install scripts; pnpm fails the install on an unreviewed one.
+allowBuilds:
+  # Only used to build Windows installers, which we don't make.
+  electron-winstaller: false
