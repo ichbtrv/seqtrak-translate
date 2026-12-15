@@ -24,7 +24,7 @@ This sits in a performance signal path. No perceptible added latency, no blockin
 
 ### 3. Surfaces / platforms
 
-One surface for now: a browser app on Web MIDI (Chrome, Edge), built with Next.js as a static export. Shared logic stays in the pure core [`src/core/`](./src/core/), which has no browser APIs, so another surface could reuse it.
+One app, built with Next.js as a static export on Web MIDI. It ships as a macOS desktop app: an Electron shell ([`electron/main.js`](./electron/main.js)) that serves the export and grants MIDI. The same export still runs in Chrome or Edge. Shared logic stays in the pure core [`src/core/`](./src/core/), which has no browser APIs, so another surface could reuse it.
 
 ## A note from the maintainers
 
@@ -59,7 +59,7 @@ Local git hooks in `.githooks/` enforce these. They are managed by `ichbtrv-init
 The most common defect is a change that works on the path you tested and is missing everywhere else. Before calling work done, walk this list and say which entries applied:
 
 - **Entry points.** Every SEQTRAK transport (USB, BLE, MIDI TRS) and both voices of an interaction (CC and SysEx). In the app: Connect, the input picker, Learn, and the mapping editor.
-- **Clients / platforms.** The browser app only. Shared logic lives in `src/core/`.
+- **Clients / platforms.** The desktop app (`npm run app`) and the same page in Chrome. Shared logic lives in `src/core/`.
 - **Reverse states.** Every way in needs a way out and a way to see it (enable/disable, open/close). A one-way door is a bug.
 - **Docs.** Check whether the change makes existing guidance inaccurate. See [Documentation](#documentation).
 
@@ -135,6 +135,7 @@ One or two sentences: what this area is responsible for.
 ## Where code lives
 
 - `src/core/` — pure decoder, live state and translator; read [`01_architecture.md`](./docs/internals/01_architecture.md) first.
+- `electron/main.js` — the desktop shell: serves the static export, grants MIDI with SysEx, nothing else.
 - `src/hooks/use-translator.ts` — Web MIDI wiring: decode → reduce → translate → send in the MIDI callback.
 - `src/components/translator/` — the app's views; `src/components/ui/` — restyled shadcn primitives. Read [`04_design-system.md`](./docs/internals/04_design-system.md) before touching either.
 - `scripts/gen-tables.mjs` — builds `src/core/tables.generated.ts` from the reference; never hand-edit the output.
