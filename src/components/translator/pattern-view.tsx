@@ -10,12 +10,13 @@ import { TRACKS } from "@/core/decode"
 import { DRUM_PARTS } from "@/core/bridge"
 import { stepsToRead } from "@/core/pattern"
 import type { LiveState } from "@/core/state"
-import type { Reading, Sync } from "@/hooks/use-translator"
+import type { Port, Reading, Sync } from "@/hooks/use-translator"
 import { cn, noteName } from "@/lib/utils"
 
 import { Section } from "./section"
 
 const FOLLOW = "follow"
+const OFF = "off"
 
 export function PatternView({
   live,
@@ -27,6 +28,9 @@ export function PatternView({
   stopSync,
   pads,
   setPads,
+  outputs,
+  padOutput,
+  setPadOutput,
 }: {
   live: LiveState
   reading: Reading
@@ -37,6 +41,9 @@ export function PatternView({
   stopSync: () => void
   pads: number[]
   setPads: (pads: number[]) => void
+  outputs: Port[]
+  padOutput: string | null
+  setPadOutput: (id: string | null) => void
 }) {
   const [chosen, setChosen] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
@@ -137,6 +144,19 @@ export function PatternView({
             <span className="w-7 font-mono text-xs text-muted-foreground">{noteName(pads[p])}</span>
           </label>
         ))}
+        <label className="flex items-center gap-2">
+          <span className="label">Play live to</span>
+          <Select value={padOutput ?? OFF} onValueChange={(v) => setPadOutput(v === OFF ? null : v)}>
+            <SelectTrigger aria-label="Send live drum notes to their pads on" className="w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" align="end">
+              <SelectItem value={OFF}>Off</SelectItem>
+              {outputs.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
+              {padOutput && !outputs.some((o) => o.id === padOutput) && <SelectItem value={padOutput}>Disconnected</SelectItem>}
+            </SelectContent>
+          </Select>
+        </label>
       </div>
     </Section>
   )

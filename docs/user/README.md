@@ -31,6 +31,9 @@ You need Live 11 or later with Max for Live (Suite). Put a Drum Rack on a MIDI t
 
 Under **Drum Rack pads**, set which pad each SEQTRAK track plays. The defaults follow the General MIDI layout of Ableton's own kits: KICK C1, SNARE D1, CLAP D#1, HAT 1 F#1 (closed hat), HAT 2 A#1 (open hat), PERC 1 A1 and PERC 2 D2. If tracks have different lengths, the clip is as long as the longest and shorter tracks repeat. If a track doesn't answer, the app names it; turn sync off and on to try again. If Ableton isn't answering, load the device and turn sync on again.
 
+**How do I play the Drum Rack live from the SEQTRAK's pads?**
+Under **Drum Rack pads**, set **Play live to** to **IAC Driver Bus 1**, and set the Drum Rack track's **MIDI From** to **IAC Driver** (Monitor **Auto** or **In**). Each drum note now plays its track's pad, at the velocity you hit it. The SEQTRAK sends its playing sequence the same way, so if you also sync the clip, stop the SEQTRAK and let Ableton play the clip, or you'll hear every hit twice. Your other mappings to the IAC Driver reach the track too.
+
 **How do I send to Ableton (or another app on this Mac)?**
 Use the IAC Driver, the virtual MIDI bus built into macOS. Open Audio MIDI Setup, choose Window → Show MIDI Studio, double-click **IAC Driver** and tick **Device is online**. Reconnect in seqtrak-translate, pick **IAC Driver Bus 1** as a mapping's output, and in Ableton's MIDI preferences turn on **Track** (for notes) and **Remote** (for MIDI-mapping CCs) for the IAC input.
 

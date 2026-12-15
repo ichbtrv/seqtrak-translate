@@ -46,6 +46,7 @@ Everything in [`src/core/`](../../src/core/) is pure and has no browser APIs. We
 - **Our own pattern read answers at `30 5p 0F`,** the same address as a pattern change. A resync fires only when a known pattern changes to a different one outside a read, or it would loop.
 - **One bridge, one clip.** The bridge listens on a fixed port, so a second device fails to bind. A whole-clip edit picks the clip slot of the selected scene on the device's track (creating a clip if empty); step edits go to that clip. Edits sent while the bridge isn't loaded are lost, not queued.
 - **Tracks loop on their own lengths; a clip has one.** The clip is as long as the longest drum track, and shorter tracks repeat to fill it, so a step edit is applied at every repeat. Lengths that don't divide (32 and 48 steps) drift from the SEQTRAK after the first pass.
+- **Live pads can't tell pad hits from the sequence.** The SEQTRAK sends its own sequence as notes on the track channels, the same as a pad hit. **Play live to** moves every drum note to its pad, so while the SEQTRAK plays it doubles the synced clip; stop the SEQTRAK and let the clip play.
 - **A busy SEQTRAK drops more replies.** While notes are streaming, whole requests went unanswered. Sync skips a track that doesn't answer, retries it once at the end, and names the tracks it couldn't read rather than failing the whole sync.
 - **Step edits own half a step either side.** Micro timing moves a note by up to ±60 ticks, so a step edit clears the notes starting within that window, not exactly on the grid line.
 
