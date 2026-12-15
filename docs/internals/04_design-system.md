@@ -1,6 +1,6 @@
 # Design system
 
-The UI is light-only and hardware-like: a faint grid on off-white, numbered sections, silkscreen labels, and lit elements drawn as pixel-dithered gradients. Tokens live in [`globals.css`](../../src/app/globals.css); primitives are shadcn components restyled in [`src/components/ui/`](../../src/components/ui/).
+The UI is light-only and hardware-like: a faint grid on off-white, numbered sections, silkscreen labels, and lit elements drawn as pixel-dithered gradients. Tokens live in [`globals.css`](../../src/globals.css); primitives are shadcn components restyled in [`src/components/ui/`](../../src/components/ui/).
 
 ## Key decisions
 

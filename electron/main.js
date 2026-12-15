@@ -2,7 +2,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, net, protocol, session } from 'electron'
 
-// The static export links its assets from the root (/_next/...), which file:// can't resolve. A standard, secure
+// The Vite build links its assets from the root (/assets/...), which file:// can't resolve. A standard, secure
 // scheme also gives the page a secure context (Web MIDI needs one) and its own localStorage.
 const SCHEME = 'app'
 const ORIGIN = `${SCHEME}://seqtrak`

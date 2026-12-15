@@ -1,21 +1,18 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import js from "@eslint/js"
+import reactHooks from "eslint-plugin-react-hooks"
+import { defineConfig, globalIgnores } from "eslint/config"
+import globals from "globals"
+import tseslint from "typescript-eslint"
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
+export default defineConfig([
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
     "out/**",
-    "build/**",
     "dist/**",
-    "next-env.d.ts",
     // Runs inside Max for Live (CommonJS Node and the ES5 [js] engine), not in the app.
     "bridge/**",
   ]),
-]);
-
-export default eslintConfig;
+  js.configs.recommended,
+  tseslint.configs.recommended,
+  { files: ["src/**/*.{ts,tsx}"], extends: [reactHooks.configs.flat.recommended], languageOptions: { globals: globals.browser } },
+  { files: ["electron/**", "scripts/**", "*.config.*"], languageOptions: { globals: globals.node } },
+])

@@ -6,8 +6,8 @@
 | --- | --- |
 | `pnpm test` | the whole Vitest suite. `pnpm exec vitest run src/core/core.test.ts` runs one file |
 | `pnpm typecheck` | TypeScript, strict |
-| `pnpm lint` | ESLint (Next.js config) |
-| `pnpm build` | production static export into `out/` |
+| `pnpm lint` | ESLint: typescript-eslint, plus the React Hooks and React Compiler rules |
+| `pnpm build` | production build into `out/` |
 
 ## What to test
 

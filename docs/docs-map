@@ -15,7 +15,7 @@
 
 src/core/* docs/internals/01_architecture.md
 src/hooks/* docs/internals/01_architecture.md
-src/app/globals.css docs/internals/04_design-system.md
+src/globals.css docs/internals/04_design-system.md
 src/components/ui/* docs/internals/04_design-system.md
 scripts/* docs/internals/03_scripts.md
 bridge/* docs/internals/01_architecture.md

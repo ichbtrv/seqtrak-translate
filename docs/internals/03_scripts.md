@@ -4,10 +4,10 @@
 
 | Script | What it does | When to use it |
 | --- | --- | --- |
-| `pnpm dev` | Next.js dev server (Turbopack) | working on the app |
-| `pnpm app` | builds the export and opens it in the desktop shell | checking the desktop app |
-| `pnpm app:dev` | starts `next dev` and opens the desktop shell on it ([`scripts/app-dev.mjs`](../../scripts/app-dev.mjs)); quitting the app stops the server | working on the app with hot reload in the desktop shell |
-| `pnpm dist` | builds the export and packages `dist/seqtrak-translate-<version>-arm64.dmg` with electron-builder | making a build to install |
+| `pnpm dev` | Vite dev server | working on the app |
+| `pnpm app` | builds into `out/` and opens it in the desktop shell | checking the desktop app |
+| `pnpm app:dev` | starts the Vite dev server and opens the desktop shell on it ([`scripts/app-dev.mjs`](../../scripts/app-dev.mjs)); quitting the app stops the server | working on the app with hot reload in the desktop shell |
+| `pnpm dist` | builds into `out/` and packages `dist/seqtrak-translate-<version>-arm64.dmg` with electron-builder | making a build to install |
 | `pnpm test` / `typecheck` / `lint` / `build` | see [Testing](./02_testing.md) | before handing back |
 | `pnpm build:bridge` | rebuilds `bridge/SEQTRAK Bridge.amxd` from [`scripts/build-bridge.mjs`](../../scripts/build-bridge.mjs) | after changing the bridge device's patcher |
 | `pnpm gen:tables` | regenerates [`src/core/tables.generated.ts`](../../src/core/tables.generated.ts) from the reference CSVs (`parameters.csv`, `cc-map.csv`) | after updating the protocol reference |

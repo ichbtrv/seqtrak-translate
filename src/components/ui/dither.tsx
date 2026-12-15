@@ -1,5 +1,3 @@
-"use client"
-
 import { useEffect, useRef } from "react"
 
 import { type DitherOptions, ditherPixels, hex, type Rgba, TRANSPARENT } from "@/lib/dither"
